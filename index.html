@@ -36,9 +36,35 @@ input[type=text]{font:inherit;background:var(--bg);color:var(--fg);border:1px so
 .coin{font:700 24px "Baloo Da 2",sans-serif;font-variant-numeric:tabular-nums}
 .shop{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .dot{width:22px;height:22px;border-radius:50%;flex:none}.shop span{flex:1;min-width:0}
+
+#hud,#dock,.sheet,#toast{display:none}
+body.match{background:radial-gradient(circle at 50% 35%,#16605a,#071f24 75%) fixed;color:#fff;min-height:100vh}
+body.match h1,body.match #netbox,body.match #msg,body.match #sc,body.match label,body.match details,body.match #table>.row{display:none}
+body.match main{padding-left:8px;padding-right:8px}
+body.match #hud{display:grid;grid-template-columns:1fr auto 1fr;align-items:start;gap:8px}
+.who{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0}
+.who.r{align-items:flex-end}
+.av{width:64px;height:64px;border-radius:14px;display:grid;place-items:center;font:700 30px "Baloo Da 2",sans-serif;background:#0d3b3d;border:3px solid #ffffff40}
+.who.on .av{border-color:#ffd25a;box-shadow:0 0 14px #ffd25a}
+.nm{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:600}
+.cnt{display:flex;align-items:center;gap:6px;font:700 24px "Baloo Da 2",sans-serif}.r .cnt{flex-direction:row-reverse}
+.cnt i{width:22px;height:22px;border-radius:50%;border:2px solid #c9a86a}
+#pot{text-align:center;font:700 26px "Baloo Da 2",sans-serif}
+.bubble{position:absolute;top:70px;background:#fff;color:#132a2a;border-radius:12px;padding:4px 10px;max-width:170px;overflow-wrap:anywhere;z-index:3}
+body.match #table{position:relative}
+body.match #pos{-webkit-appearance:none;appearance:none;height:48px;border-radius:24px;background:#d9ad6a;border:4px solid #0d3b3d;margin:0}
+#pos::-webkit-slider-thumb{-webkit-appearance:none;width:42px;height:42px;border-radius:50%;background:var(--sk,#2f7fd1);border:5px double #fff}
+#pos::-moz-range-thumb{width:34px;height:34px;border-radius:50%;background:var(--sk,#2f7fd1);border:5px double #fff}
+body.match #dock{display:flex;justify-content:space-between;gap:12px}
+#dock button,.emo button{width:54px;height:54px;border-radius:50%;font-size:24px;padding:0;background:#f3b63f;border:3px solid #fff5;color:#132a2a}
+body.match .sheet.open{display:flex;flex-direction:column;gap:8px;background:#0d3b3d;border-radius:14px;padding:12px}
+.emo{display:flex;flex-wrap:wrap;gap:8px}
+body.match .sheet button:not(.emo button){background:#f4fbf9;color:#132a2a}
+body.match #toast.open{display:block;position:absolute;left:8%;right:8%;top:40%;background:#000c;border-radius:14px;padding:10px;text-align:center;z-index:4}
+#toast button{margin-top:8px}
 </style>
 <main>
-<h1>উঠান ক্যারম</h1>
+<h1>উঠান ক্যারম <small style="font-size:13px">ভার্সন ৪</small></h1>
 <section id="home" class="big">
 <div class="net"><div class="coin">🪙 <span id="coins"></span></div><div id="stats"></div>
 <input id="pname" type="text" maxlength="16" aria-label="প্রোফাইলের নাম">
@@ -67,8 +93,11 @@ input[type=text]{font:inherit;background:var(--bg);color:var(--fg);border:1px so
 <div class="p" id="p0"><b id="n0"></b><span id="s0"></span></div>
 <div class="p" id="p1"><b id="n1"></b><span id="s1"></span></div>
 </div>
-<div id="table" class="big"><p id="msg" aria-live="polite"></p>
-<canvas id="c" width="1100" height="1100" aria-label="ক্যারম বোর্ড"></canvas>
+<div id="table" class="big">
+<div id="hud"><div class="who" id="w0"><div class="av" id="a0"></div><div class="nm" id="m0"></div><div class="cnt"><i id="d0"></i><span id="k0"></span></div></div>
+<div id="pot"></div>
+<div class="who r" id="w1"><div class="av" id="a1"></div><div class="nm" id="m1"></div><div class="cnt"><i id="d1"></i><span id="k1"></span></div></div></div><p id="msg" aria-live="polite"></p>
+<div id="toast" role="status"><div id="tt"></div></div><canvas id="c" width="1100" height="1100" aria-label="ক্যারম বোর্ড"></canvas>
 <div><label for="pos">স্ট্রাইকার ডানে-বামে সরান</label><input id="pos" type="range" min="225" max="775" value="500"></div>
 <div class="row">
 <select id="mode" aria-label="খেলার ধরন"><option value="1">কম্পিউটার: সহজ</option><option value="2" selected>কম্পিউটার: মাঝারি</option><option value="3">কম্পিউটার: কঠিন</option><option value="0">দুইজন, এক ফোনে</option></select>
@@ -77,6 +106,9 @@ input[type=text]{font:inherit;background:var(--bg);color:var(--fg);border:1px so
 <button id="snd">শব্দ: চালু</button>
 <button id="new">নতুন খেলা</button>
 </div>
+<div id="dock"><button id="bchat" aria-label="ইমোজি ও মেসেজ">💬</button><button id="ear" aria-label="বন্ধুর শব্দ">🔊</button><button id="bmenu" aria-label="মেনু">☰</button></div>
+<div class="sheet" id="schat"><div class="emo" id="emo"></div></div>
+<div class="sheet" id="smenu"></div>
 <details><summary>খেলার নিয়ম</summary>
 <p>বোর্ডের যেকোনো জায়গায় আঙুল রেখে শটের উল্টো দিকে টানুন, তারপর ছেড়ে দিন। যত বেশি টানবেন, তত জোরে শট হবে।<br>প্রথম খেলোয়াড়ের গুটি সাদা, দ্বিতীয়জনের কালো। নিজের গুটি পকেটে গেলে আবার খেলবেন।<br>লাল রানি ফেললে একই শটে বা পরের শটে নিজের একটি গুটি ফেলে কভার করতে হবে, না হলে রানি ফিরে আসবে।<br>স্ট্রাইকার পকেটে গেলে ফাউল: আপনার একটি গুটি বোর্ডে ফিরবে।<br>রানি কভার হওয়ার আগে কারও শেষ গুটি ফেলা যাবে না। যার সব গুটি আগে শেষ হবে, সে জিতবে।</p></details>
 </div>
@@ -117,8 +149,8 @@ const bn=n=>String(n).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
 function hud(){for(const i of[0,1]){$('n'+i).textContent=name(i)+(vsAI()?(i?' · কালো':' · সাদা'):'');
  $('s'+i).textContent='বাকি '+bn(left(i))+' · জয় '+bn(wins[i])+(queen===i?' · রানি ✓':'')+(debt[i]?' · জরিমানা '+bn(debt[i]):'');
  $('p'+i).classList.toggle('on',turn===i&&state!=='over')}
- $('new').hidden=cur!=='two'&&state!=='over'}
-const say=t=>{$('msg').textContent=t;sync(true)};
+ $('new').hidden=cur!=='two'&&state!=='over';paint()}
+const say=t=>{$('msg').textContent=t;sync(true);news(t)};
 function free(x,y,r){return!coins.some(b=>!b.out&&Math.hypot(b.x-x,b.y-y)<b.r+r)}
 function respawn(b){b.out=false;b.vx=b.vy=0;for(let d=0;d<300;d+=12)for(let t=0;t<6.28;t+=.4){const x=500+d*Math.cos(t),y=500+d*Math.sin(t);b.out=true;const ok=free(x,y,R);b.out=false;if(ok){b.x=x;b.y=y;return}}b.x=b.y=500}
 function place(x){let y=BASE[turn];striker=body(x,y,'s')}
@@ -168,7 +200,7 @@ function circle(x,y,r,f){ctx.beginPath();ctx.arc(x,y,r,0,7);if(f){ctx.fillStyle=
 function piece(b){const f={w:'#f4e6c4',b:'#2a211d',q:'#d0313f',s:$('skin').value}[b.c];
  ctx.save();ctx.shadowColor='#0006';ctx.shadowBlur=8;ctx.shadowOffsetY=4;circle(b.x,b.y,b.r,f);ctx.restore();
  ctx.lineWidth=3;ctx.strokeStyle=b.c==='b'?'#8c7568':b.c==='w'?'#a8854d':'#fff9';circle(b.x,b.y,b.r*.65);circle(b.x,b.y,b.r*.3)}
-function draw(){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#4a2414';ctx.fillRect(0,0,1100,1100);ctx.translate(50,50);if(online==='guest'){ctx.translate(1000,1000);ctx.rotate(Math.PI)}
+function draw(){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#0d3b3d';ctx.fillRect(0,0,1100,1100);ctx.translate(50,50);if(online==='guest'){ctx.translate(1000,1000);ctx.rotate(Math.PI)}
  ctx.fillStyle='#e8bd7a';ctx.fillRect(0,0,1000,1000);
  ctx.strokeStyle='#b9854733';ctx.lineWidth=3;for(let y=20;y<1000;y+=37){ctx.beginPath();ctx.moveTo(0,y);ctx.bezierCurveTo(300,y+14,700,y-14,1000,y+6);ctx.stroke()}
  ctx.strokeStyle='#5a2d17';ctx.lineWidth=4;
@@ -215,13 +247,13 @@ function loadLib(){if(typeof Peer!=='undefined')return Promise.resolve(true);
  return libJob=libJob||(async()=>{for(const src of LIBS){await new Promise(done=>{const s=document.createElement('script'),t=setTimeout(done,8000);s.src=src;s.onload=s.onerror=()=>{clearTimeout(t);done()};document.head.append(s)});if(typeof Peer!=='undefined')return true}libJob=null;return false})()}
 loadLib();
 let peer,conn,mic,outCall,inCall,room='',lastSync=0;
-const PRE='uthan-carrom-v1-',status=t=>$('net').textContent=t;
+const PRE='uthan-carrom-v1-',status=t=>{$('net').textContent=t;if(document.body.classList.contains('match'))toast(t,4000)};
 const send=m=>{if(conn&&conn.open)conn.send(m)};
 function sync(force){if(online!=='host'||!conn||!conn.open||!coins||!striker)return;const now=performance.now();if(!force&&now-lastSync<40)return;lastSync=now;
  send({t:'state',c:coins.map(b=>[Math.round(b.x*10)/10,Math.round(b.y*10)/10,b.out?1:0,b.c]),s:[striker.x,striker.y,striker.out?1:0],turn,state,debt,queen,pending,wins,names,msg:$('msg').textContent})}
-function chat(who,text){const p=document.createElement('p'),b=document.createElement('b');b.textContent=who+': ';p.append(b,String(text).slice(0,200));$('log').append(p);$('log').scrollTop=1e6}
+function chat(i,text){const side=i===(online==='guest'?1:0)?0:1,box=$('w'+side),p=document.createElement('div');box.querySelector('.bubble')?.remove();p.className='bubble';p.textContent=String(text).slice(0,200);box.append(p);setTimeout(()=>p.remove(),4000)}
 function onData(m){if(!m||typeof m!=='object')return;
- if(m.t==='chat')return chat(name(online==='host'?1:0),m.text);
+ if(m.t==='chat')return chat(online==='host'?1:0,m.text);
  if(online==='host'){
   if(m.t==='hello'){names[1]=String(m.name||'').slice(0,16)||'বন্ধু';wins=[0,0];status(name(1)+' রুমে এসেছে।');reset()}
   else if(m.t==='new')reset();
@@ -231,9 +263,9 @@ function onData(m){if(!m||typeof m!=='object')return;
  }else if(m.t==='state'){
   const newTurn=turn!==m.turn||state!==m.state;
   coins=m.c.map(([x,y,o,c])=>({...body(x,y,c),out:!!o}));striker={...body(m.s[0],m.s[1],'s'),out:!!m.s[2]};
-  ({turn,state,debt,queen,pending,wins,names}=m);hud();$('msg').textContent=m.msg;
+  ({turn,state,debt,queen,pending,wins,names}=m);hud();$('msg').textContent=m.msg;if(newTurn)news(m.msg);
   $('pos').disabled=!(myTurn()&&state==='aim');if(newTurn&&myTurn())$('pos').value=1000-striker.x}}
-function connected(c){conn=c;$('chat').hidden=false;
+function connected(c){conn=c;$('chat').hidden=false;document.body.classList.add('match');$('mic').hidden=$('ear').hidden=$('f').hidden=false;$('mic').textContent='🔇';hud();
  c.on('data',onData);
  c.on('close',()=>{if(conn!==c)return;conn=null;micOff();status('বন্ধু চলে গেছে।'+(online==='host'?' একই কোডে আবার ঢুকতে পারবে।':' "রুম ছাড়ুন" চেপে আবার ঢুকুন।'))})}
 let starting=false;
@@ -253,15 +285,15 @@ async function start(role){if(starting||online)return;starting=true;status('অ�
  peer.on('call',call=>{if(!conn||call.peer!==conn.peer)return call.close();inCall=call;call.answer();
   call.on('stream',st=>{$('voice').srcObject=st;$('voice').play().catch(()=>status('বন্ধুর কথা শুনতে স্ক্রিনে একবার চাপ দিন।'))})});
  peer.on('error',e=>status(e.type==='peer-unavailable'?'এই কোডের রুম পাওয়া যায়নি।':'সংযোগে সমস্যা ('+e.type+')। রুম ছেড়ে আবার চেষ্টা করুন।'))}
-function micOff(){if(outCall)outCall.close();outCall=null;if(mic)mic.getTracks().forEach(t=>t.stop());mic=null;$('mic').textContent='মাইক: বন্ধ'}
+function micOff(){if(outCall)outCall.close();outCall=null;if(mic)mic.getTracks().forEach(t=>t.stop());mic=null;$('mic').textContent='🔇'}
 $('mic').onclick=async()=>{if(mic)return micOff();if(!conn){status('আগে বন্ধু রুমে আসুক।');return}
- try{mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});outCall=peer.call(conn.peer,mic);$('mic').textContent='মাইক: চালু'}
+ try{mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});outCall=peer.call(conn.peer,mic);$('mic').textContent='🎤'}
  catch(e){status('মাইক চালু হয়নি। ব্রাউজারে মাইকের অনুমতি দিন।')}};
 document.addEventListener('pointerdown',()=>{if($('voice').srcObject)$('voice').play().catch(()=>{})});
 $('host').onclick=()=>start('host');$('join').onclick=()=>start('guest');
 $('leave').onclick=()=>{micOff();if(peer)peer.destroy();location.hash='';location.reload()};
 $('copy').onclick=()=>{const u=location.href.split('#')[0]+'#'+room;navigator.clipboard.writeText(u).then(()=>status('লিংক কপি হয়েছে। রুম কোড: '+room)).catch(()=>status(u))};
-$('f').onsubmit=e=>{e.preventDefault();const t=$('text').value.trim();if(!t)return;if(!conn){status('আগে বন্ধু রুমে আসুক।');return}send({t:'chat',text:t});chat(name(online==='host'?0:1),t);$('text').value=''};
+$('f').onsubmit=e=>{e.preventDefault();const t=$('text').value.trim();if(!t)return;if(!conn){status('আগে বন্ধু রুমে আসুক।');return}send({t:'chat',text:t});chat(online==='host'?0:1,t);$('text').value=''};
 $('code').value=location.hash.slice(1,7);
 
 /* ---- home, guest profile, coins ---- */
@@ -280,7 +312,17 @@ function home(){
   b.onclick=()=>{if(!me.own.includes(i)){me.coins-=k.cost;me.own.push(i)}me.striker=i;save();home()};
   row.append(dot,t,b);box.append(row)});
 }
-function show(where){cur=where;const h=where==='home';$('home').hidden=!h;$('play').hidden=h;
+let tt;
+function toast(t,ms){clearTimeout(tt);$('tt').textContent=t;$('toast').classList.add('open');if(ms)tt=setTimeout(()=>{if(state!=='over')$('toast').classList.remove('open')},ms)}
+function news(t){if(state==='over')toast(t);else if(/ফাউল|রানি|কভার/.test(t))toast(t.split('।')[0],2000);else if(!$('new').hidden||cur==='two')return}
+function paint(){if(!coins)return;const mine=online==='guest'?1:0;
+ for(const side of[0,1]){const i=side?1-mine:mine,n=cur==='bot'?(side?'বট':me.name):name(i);
+  $('m'+side).textContent=n;$('a'+side).textContent=cur==='bot'&&side?'🤖':Array.from(n)[0]||'?';
+  $('k'+side).textContent=bn(left(i));$('d'+side).style.background=i?'#2a211d':'#f4e6c4';$('w'+side).classList.toggle('on',turn===i&&state!=='over')}
+ $('pot').textContent=cur==='bot'?'🪙 '+bn(FEE[mode]*2):'';
+ document.body.style.setProperty('--sk',$('skin').value)}
+function show(where){cur=where;document.body.classList.toggle('match',where==='bot'||where==='two');$('toast').classList.remove('open');$('schat').classList.remove('open');$('smenu').classList.remove('open');
+ $('mic').hidden=$('ear').hidden=$('f').hidden=true;const h=where==='home';$('home').hidden=!h;$('play').hidden=h;
  $('netbox').hidden=where!=='friend';$('table').hidden=false;$('mode').hidden=true;$('skin').hidden=true;$('skin').value=STRIKERS[me.striker].c;scrollTo(0,0)}
 function startBot(level){
  if(me.coins<FEE[level]){$('hmsg').textContent='কয়েন কম। সহজ ম্যাচের জন্যও কম পড়লে ২০০ ফ্রি কয়েন পাবেন।';if(me.coins<FEE[1]){me.coins=200;save();home()}return}
@@ -298,6 +340,14 @@ $('friend').onclick=friend;
 $('pname').onchange=e=>{me.name=e.target.value.trim().slice(0,16)||'গেস্ট';save()};
 $('country').onchange=e=>{me.country=e.target.value;save()};
 home();mode=0;
+/* arrange the match screen */
+$('toast').append($('new'));$('smenu').append($('guide'),$('snd'),$('back'));
+$('dock').insertBefore($('mic'),$('ear'));$('schat').append($('f'));
+for(const e of['😀','😂','😎','😮','😢','😡','👍','👏','🔥','🎉']){const b=document.createElement('button');b.textContent=e;b.onclick=()=>{const i=online==='guest'?1:0;send({t:'chat',text:e});chat(i,e);$('schat').classList.remove('open')};$('emo').append(b)}
+$('bchat').onclick=()=>{$('smenu').classList.remove('open');$('schat').classList.toggle('open')};
+$('bmenu').onclick=()=>{$('schat').classList.remove('open');$('smenu').classList.toggle('open')};
+$('ear').onclick=()=>{const v=$('voice');v.muted=!v.muted;$('ear').textContent=v.muted?'🔈':'🔊'};
+$('mic').textContent='🔇';
 reset();requestAnimationFrame(loop);
 if(location.hash.length===7)friend();
 </script>
