@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="bn">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>উঠান ক্যারম</title>
+<meta name="claude:search" content="বাংলা ক্যারম বোর্ড গেম। স্ট্রাইকার পেছনে টেনে ছেড়ে গুটি পকেটে ফেলুন। কম্পিউটার বা দুইজনে খেলা যায়, রানি-কভার ও ফাউলের নিয়ম আছে। Carrom game in Bangla.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@700&family=Hind+Siliguri:wght@400;600&display=swap">
+<style>
+/* layout: scorebar, square board, striker slider, controls — one column */
+:root{--bg:#eef3f1;--panel:#fff;--fg:#132a2a;--mut:#56706d;--acc:#0f7a6c;--line:#cfdcd8}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1b1d;--panel:#152a2c;--fg:#e8f1ee;--mut:#94aca8;--acc:#3fc7ae;--line:#274244;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0d1b1d;--panel:#152a2c;--fg:#e8f1ee;--mut:#94aca8;--acc:#3fc7ae;--line:#274244;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:15px/1.6 "Hind Siliguri",sans-serif}
+main{max-width:560px;margin:0 auto;padding-block:12px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:10px}
+h1{font:700 26px/1.3 "Baloo Da 2",sans-serif;margin:0}
+.score{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.p{background:var(--panel);border:2px solid var(--line);border-radius:10px;padding:6px 10px;min-width:0}
+.p.on{border-color:var(--acc)}
+.p b{display:block}.p span{color:var(--mut);font-size:13px;font-variant-numeric:tabular-nums}
+#msg{margin:0;min-height:3.2em;text-align:center;font-weight:600}
+canvas{width:100%;aspect-ratio:1;touch-action:none;display:block;border-radius:14px}
+input[type=range]{width:100%;accent-color:var(--acc);height:32px}
+label{color:var(--mut);font-size:13px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.row>*{flex:1 1 140px;min-width:0}
+button,select{font:inherit;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+details{color:var(--mut)}summary{cursor:pointer;color:var(--fg)}
+body{margin:0}*{box-sizing:border-box}
+.net{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px}
+input[type=text]{font:inherit;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:6px 10px;width:100%;min-width:0}
+#log{max-height:150px;overflow-y:auto;overflow-wrap:anywhere}#log p{margin:0}
+[hidden]{display:none!important}
+</style>
+<main>
+<h1>উঠান ক্যারম</h1>
+<div class="net">
+<div id="lobby" class="row">
+<input id="me" type="text" maxlength="16" placeholder="আপনার নাম" aria-label="আপনার নাম">
+<button id="host">রুম বানান</button>
+<input id="code" type="text" maxlength="6" placeholder="বন্ধুর রুম কোড" aria-label="বন্ধুর রুম কোড">
+<button id="join">রুমে ঢুকুন</button></div>
+<div id="net" role="status">বন্ধুর সাথে খেলতে রুম বানান, অথবা কোড দিয়ে ঢুকুন।</div>
+<div id="tools" class="row" hidden><button id="copy">ইনভাইট লিংক কপি</button><button id="mic">মাইক: বন্ধ</button><button id="leave">রুম ছাড়ুন</button></div>
+<div id="chat" hidden><div id="log" aria-live="polite"></div>
+<form id="f" class="row"><input id="text" type="text" maxlength="200" placeholder="মেসেজ লিখুন" aria-label="মেসেজ" autocomplete="off"><button>পাঠান</button></form></div>
+<audio id="voice" autoplay playsinline></audio>
+</div>
+<div class="score">
+<div class="p" id="p0"><b id="n0"></b><span id="s0"></span></div>
+<div class="p" id="p1"><b id="n1"></b><span id="s1"></span></div>
+</div>
+<p id="msg" aria-live="polite"></p>
+<canvas id="c" width="1100" height="1100" aria-label="ক্যারম বোর্ড"></canvas>
+<div><label for="pos">স্ট্রাইকার ডানে-বামে সরান</label><input id="pos" type="range" min="225" max="775" value="500"></div>
+<div class="row">
+<select id="mode" aria-label="খেলার ধরন"><option value="1">কম্পিউটার: সহজ</option><option value="2" selected>কম্পিউটার: মাঝারি</option><option value="3">কম্পিউটার: কঠিন</option><option value="0">দুইজন, এক ফোনে</option></select>
+<select id="skin" aria-label="স্ট্রাইকারের রং"><option value="#2f7fd1">নীল স্ট্রাইকার</option><option value="#1f9d6b">সবুজ স্ট্রাইকার</option><option value="#8a4fc4">বেগুনি স্ট্রাইকার</option><option value="#d98a12">সোনালি স্ট্রাইকার</option></select>
+<button id="guide">নিশানা রেখা: চালু</button>
+<button id="snd">শব্দ: চালু</button>
+<button id="new">নতুন খেলা</button>
+</div>
+<details><summary>খেলার নিয়ম</summary>
+<p>বোর্ডের যেকোনো জায়গায় আঙুল রেখে শটের উল্টো দিকে টানুন, তারপর ছেড়ে দিন। যত বেশি টানবেন, তত জোরে শট হবে।<br>প্রথম খেলোয়াড়ের গুটি সাদা, দ্বিতীয়জনের কালো। নিজের গুটি পকেটে গেলে আবার খেলবেন।<br>লাল রানি ফেললে একই শটে বা পরের শটে নিজের একটি গুটি ফেলে কভার করতে হবে, না হলে রানি ফিরে আসবে।<br>স্ট্রাইকার পকেটে গেলে ফাউল: আপনার একটি গুটি বোর্ডে ফিরবে।<br>রানি কভার হওয়ার আগে কারও শেষ গুটি ফেলা যাবে না। যার সব গুটি আগে শেষ হবে, সে জিতবে।</p></details>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+const $=id=>document.getElementById(id),cv=$('c'),ctx=cv.getContext('2d');
+const R=27,SR=34,PR=48,DT=1/240,MAXV=3800,PK=[[44,44],[956,44],[44,956],[956,956]],BASE=[835,165];
+let coins,turn,striker,state,have,debt,queen,pending,mode=2,guide=true,sound=true,drag=null,shot=[],gen=0,ac,acc=0,last=0,wins=[0,0];
+const clone=a=>a.map(b=>({...b}));
+const body=(x,y,c)=>({x,y,vx:0,vy:0,c,r:c==='s'?SR:R,m:c==='s'?1.7:1,out:false});
+function rack(){const a=[body(500,500,'q')];
+ for(let i=0;i<6;i++){const t=i*Math.PI/3-Math.PI/2;a.push(body(500+55*Math.cos(t),500+55*Math.sin(t),i%2?'b':'w'))}
+ for(let i=0;i<12;i++){const t=i*Math.PI/6-Math.PI/2,d=i%2?95.5:110;a.push(body(500+d*Math.cos(t),500+d*Math.sin(t),[0,0,1,0,1,1][i%6]?'b':'w'))}
+ return a}
+/* one physics tick; returns bodies pocketed and hardest impact */
+function tick(a){const gone=[];let hit=0,moving=false;
+ for(const b of a){if(b.out)continue;const v=Math.hypot(b.vx,b.vy);if(!v)continue;
+  const nv=Math.max(0,v-(520+v*.55)*DT);b.vx*=nv/v;b.vy*=nv/v;b.x+=b.vx*DT;b.y+=b.vy*DT;if(nv)moving=true;
+  if(PK.some(p=>Math.hypot(b.x-p[0],b.y-p[1])<PR-(b.c==='s'?8:6))){b.out=true;b.vx=b.vy=0;gone.push(b);continue}
+  if(b.x<b.r){b.x=b.r;b.vx=Math.abs(b.vx)*.75}if(b.x>1000-b.r){b.x=1000-b.r;b.vx=-Math.abs(b.vx)*.75}
+  if(b.y<b.r){b.y=b.r;b.vy=Math.abs(b.vy)*.75}if(b.y>1000-b.r){b.y=1000-b.r;b.vy=-Math.abs(b.vy)*.75}}
+ for(let i=0;i<a.length;i++){const p=a[i];if(p.out)continue;for(let j=i+1;j<a.length;j++){const q=a[j];if(q.out)continue;
+  const dx=q.x-p.x,dy=q.y-p.y,m=p.r+q.r,d2=dx*dx+dy*dy;if(d2>=m*m||!d2)continue;
+  const d=Math.sqrt(d2),nx=dx/d,ny=dy/d,o=m-d,T=p.m+q.m;
+  p.x-=nx*o*q.m/T;p.y-=ny*o*q.m/T;q.x+=nx*o*p.m/T;q.y+=ny*o*p.m/T;
+  const rv=(p.vx-q.vx)*nx+(p.vy-q.vy)*ny;if(rv<=0)continue;
+  const J=1.92*rv/(1/p.m+1/q.m);p.vx-=J*nx/p.m;p.vy-=J*ny/p.m;q.vx+=J*nx/q.m;q.vy+=J*ny/q.m;
+  hit=Math.max(hit,rv);moving=true}}
+ return{gone,hit,moving}}
+function beep(f,v){if(!sound||!ac)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+.09);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.1)}
+let online=null,names=['','']; /* 'host' | 'guest' */
+const vsAI=()=>!online&&mode>0,isAI=()=>vsAI()&&turn===1,myTurn=()=>online?turn===(online==='host'?0:1):!isAI();
+const name=i=>online?names[i]||(i?'বন্ধু':'হোস্ট'):vsAI()?(i?'কম্পিউটার':'আপনি'):(i?'খেলোয়াড় ২ (কালো)':'খেলোয়াড় ১ (সাদা)');
+const col=i=>i?'b':'w';
+const left=(i,a=coins)=>a.filter(b=>b.c===col(i)&&!b.out).length;
+const bn=n=>String(n).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
+function hud(){for(const i of[0,1]){$('n'+i).textContent=name(i)+(vsAI()?(i?' · কালো':' · সাদা'):'');
+ $('s'+i).textContent='বাকি '+bn(left(i))+' · জয় '+bn(wins[i])+(queen===i?' · রানি ✓':'')+(debt[i]?' · জরিমানা '+bn(debt[i]):'');
+ $('p'+i).classList.toggle('on',turn===i&&state!=='over')}}
+const say=t=>{$('msg').textContent=t;sync(true)};
+function free(x,y,r){return!coins.some(b=>!b.out&&Math.hypot(b.x-x,b.y-y)<b.r+r)}
+function respawn(b){b.out=false;b.vx=b.vy=0;for(let d=0;d<300;d+=12)for(let t=0;t<6.28;t+=.4){const x=500+d*Math.cos(t),y=500+d*Math.sin(t);b.out=true;const ok=free(x,y,R);b.out=false;if(ok){b.x=x;b.y=y;return}}b.x=b.y=500}
+function place(x){let y=BASE[turn];striker=body(x,y,'s')}
+function ready(prefix){state='aim';
+ let x=500;for(let d=0;d<=275;d+=10){if(free(500+d,BASE[turn],SR)){x=500+d;break}if(free(500-d,BASE[turn],SR)){x=500-d;break}}
+ place(x);hud();say((prefix?prefix+' ':'')+(isAI()?'কম্পিউটার ভাবছে…':(vsAI()?'আপনার পালা। পেছনে টেনে ছাড়ুন।':name(turn)+'-এর পালা।')));
+ $('pos').disabled=!myTurn();if(myTurn())$('pos').value=online==='guest'?1000-x:x;if(isAI())think(++gen)}
+function reset(){gen++;coins=rack();turn=0;debt=[0,0];queen=null;pending=false;drag=null;ready()}
+function fire(dx,dy,power){const v=MAXV*power;striker.vx=dx*v;striker.vy=dy*v;shot=[];state='move';$('pos').disabled=true;sync(true);beep(240,.25)}
+function settle(){
+ const me=turn,op=1-me,foul=striker.out;
+ const mine=shot.filter(b=>b.c===col(me)),theirs=shot.filter(b=>b.c===col(op)),q=shot.find(b=>b.c==='q');
+ const qb=coins.find(b=>b.c==='q');let again=false,note='';
+ if(foul){note='ফাউল! স্ট্রাইকার পকেটে।';if(q||pending){respawn(qb);pending=false}debt[me]++}
+ else if(q){if(mine.length){queen=me;note='রানি কভার হয়েছে!';again=true}else{pending=true;again=true;note='রানি পড়েছে, এবার কভার করুন।'}}
+ else if(pending){pending=false;if(mine.length){queen=me;note='রানি কভার হয়েছে!';again=true}else{respawn(qb);note='কভার হয়নি, রানি ফিরে এলো।'}}
+ else if(mine.length){again=true;note='দারুণ শট!'}
+ /* pay penalties */
+ for(const i of[0,1])while(debt[i]){const c=coins.find(b=>b.c===col(i)&&b.out);if(!c)break;respawn(c);debt[i]--}
+ /* last coin may not fall before the queen is covered */
+ if(queen===null&&!pending)for(const i of[0,1])if(!left(i)){respawn(coins.find(b=>b.c===col(i)&&b.out));again=false;note='রানির আগে শেষ গুটি ফেলা যায় না।'}
+ if(!pending&&queen!==null){const w=!left(me)?me:!left(op)?op:null;
+  if(w!==null){state='over';wins[w]++;hud();const pts=left(1-w)+(queen===w?3:0);say((vsAI()&&!w?'আপনি জিতেছেন':name(w)+' জিতেছে')+'! পয়েন্ট '+bn(pts)+'। “নতুন খেলা” চাপুন।');return}}
+ if(pending&&!left(me)){respawn(coins.find(b=>b.c===col(me)&&b.out));again=false;respawn(qb);pending=false}
+ if(!again)turn=op;ready(note)}
+/* computer: build aimed shots, simulate each, keep the best */
+function trial(x,dx,dy,p){const a=clone(coins),s=body(x,BASE[1],'s');s.vx=dx*MAXV*p;s.vy=dy*MAXV*p;a.push(s);
+ let sc=0;for(let i=0;i<1400;i++){const r=tick(a);for(const b of r.gone)sc+=b.c==='s'?-140:b.c==='b'?100:b.c==='w'?-60:(queen===null?(left(1)>1?45:10):0);if(!r.moving)break}
+ for(const b of a)if(!b.out&&b.c==='b')sc+=(500-Math.min(...PK.map(k=>Math.hypot(b.x-k[0],b.y-k[1]))))*.02;
+ return sc}
+function think(g){const list=[];
+ for(const t of coins){if(t.out||t.c==='w')continue;for(const k of PK){const ux=k[0]-t.x,uy=k[1]-t.y,l=Math.hypot(ux,uy),gx=t.x-ux/l*(R+SR),gy=t.y-uy/l*(R+SR);
+  for(let x=225;x<=775;x+=55){if(!free(x,BASE[1],SR))continue;const dx=gx-x,dy=gy-BASE[1],d=Math.hypot(dx,dy),cos=(dx*ux+dy*uy)/(d*l);if(cos<.35)continue;
+   list.push({x,dx:dx/d,dy:dy/d,d:d+l,rank:cos*cos/(d+l)})}}}
+ list.sort((a,b)=>b.rank-a.rank);
+ const max=[0,30,80,160][mode],c=list.slice(0,max);
+ for(let i=0;i<12;i++){const x=225+Math.random()*550,dx=500-x,dy=500-BASE[1],d=Math.hypot(dx,dy);if(free(x,BASE[1],SR))c.push({x,dx:dx/d,dy:dy/d,d:900})}
+ let best=null,i=0;
+ (function step(){if(g!==gen)return;const end=performance.now()+14;
+  while(i<c.length&&performance.now()<end){const s=c[i++];for(const p of[Math.min(1,.3+s.d/2200),.8]){const sc=trial(s.x,s.dx,s.dy,p);if(!best||sc>best.sc)best={...s,p,sc}}}
+  if(i<c.length)return setTimeout(step,0);
+  if(!best)best={x:500,dx:0,dy:1,p:.7};
+  const err=(Math.random()-.5)*[0,.09,.035,.006][mode],a=Math.atan2(best.dy,best.dx)+err;
+  place(best.x);striker.aim={dx:Math.cos(a),dy:Math.sin(a),p:best.p};
+  setTimeout(()=>{if(g===gen)fire(striker.aim.dx,striker.aim.dy,best.p)},800)})()}
+function circle(x,y,r,f){ctx.beginPath();ctx.arc(x,y,r,0,7);if(f){ctx.fillStyle=f;ctx.fill()}else ctx.stroke()}
+function piece(b){const f={w:'#f4e6c4',b:'#2a211d',q:'#d0313f',s:$('skin').value}[b.c];
+ ctx.save();ctx.shadowColor='#0006';ctx.shadowBlur=8;ctx.shadowOffsetY=4;circle(b.x,b.y,b.r,f);ctx.restore();
+ ctx.lineWidth=3;ctx.strokeStyle=b.c==='b'?'#8c7568':b.c==='w'?'#a8854d':'#fff9';circle(b.x,b.y,b.r*.65);circle(b.x,b.y,b.r*.3)}
+function draw(){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#4a2414';ctx.fillRect(0,0,1100,1100);ctx.translate(50,50);if(online==='guest'){ctx.translate(1000,1000);ctx.rotate(Math.PI)}
+ ctx.fillStyle='#e8bd7a';ctx.fillRect(0,0,1000,1000);
+ ctx.strokeStyle='#b9854733';ctx.lineWidth=3;for(let y=20;y<1000;y+=37){ctx.beginPath();ctx.moveTo(0,y);ctx.bezierCurveTo(300,y+14,700,y-14,1000,y+6);ctx.stroke()}
+ ctx.strokeStyle='#5a2d17';ctx.lineWidth=4;
+ for(let s=0;s<4;s++){ctx.save();ctx.translate(500,500);ctx.rotate(s*Math.PI/2);ctx.translate(-500,-500);
+  ctx.strokeRect(225,818,550,34);circle(225,835,17,'#b8323a');circle(775,835,17,'#b8323a');
+  ctx.beginPath();ctx.moveTo(80,920);ctx.lineTo(300,700);ctx.stroke();ctx.restore()}
+ circle(500,500,140);circle(500,500,34);
+ for(let i=0;i<8;i++){const t=i*Math.PI/4;ctx.fillStyle=i%2?'#0f6b60':'#b8323a';ctx.beginPath();ctx.moveTo(500+135*Math.cos(t),500+135*Math.sin(t));ctx.lineTo(500+34*Math.cos(t+.25),500+34*Math.sin(t+.25));ctx.lineTo(500+34*Math.cos(t-.25),500+34*Math.sin(t-.25));ctx.globalAlpha=.55;ctx.fill();ctx.globalAlpha=1}
+ for(const p of PK){circle(p[0],p[1],PR,'#160c07');ctx.strokeStyle='#c99a55';ctx.lineWidth=5;circle(p[0],p[1],PR)}
+ for(const b of coins)if(!b.out)piece(b);
+ if(striker&&!striker.out&&state!=='over'){piece(striker);
+  if(state==='aim'&&!free(striker.x,striker.y,SR)){ctx.strokeStyle='#e11';ctx.lineWidth=7;circle(striker.x,striker.y,SR+6)}
+  const a=drag?aim():striker.aim;
+  if(state==='aim'&&a&&a.p>.04){ctx.strokeStyle='#fff';ctx.lineWidth=5;
+   if(guide){ctx.setLineDash([14,14]);ctx.beginPath();ctx.moveTo(striker.x,striker.y);ctx.lineTo(striker.x+a.dx*(140+a.p*320),striker.y+a.dy*(140+a.p*320));ctx.stroke();ctx.setLineDash([])}
+   ctx.lineWidth=9;ctx.strokeStyle=`hsl(${120-a.p*120} 80% 42%)`;ctx.beginPath();ctx.arc(striker.x,striker.y,SR+14,-1.57,-1.57+6.283*a.p);ctx.stroke()}}}
+function aim(){const dx=drag.x0-drag.x,dy=drag.y0-drag.y,d=Math.hypot(dx,dy);return{dx:d?dx/d:0,dy:d?dy/d:0,p:Math.min(1,d/300)}}
+const pt=e=>{const r=cv.getBoundingClientRect();const x=(e.clientX-r.left)/r.width*1100-50,y=(e.clientY-r.top)/r.height*1100-50;return online==='guest'?{x:1000-x,y:1000-y}:{x,y}};
+function wake(){try{ac=ac||new AudioContext();ac.resume()}catch(e){}}
+cv.onpointerdown=e=>{wake();if(state!=='aim'||!myTurn())return;const p=pt(e);drag={x0:p.x,y0:p.y,x:p.x,y:p.y};cv.setPointerCapture(e.pointerId)};
+cv.onpointermove=e=>{if(drag)Object.assign(drag,pt(e))};
+cv.onpointerup=()=>{if(!drag)return;const a=aim();drag=null;if(state!=='aim'||a.p<.08)return;
+ if(!free(striker.x,striker.y,SR)){say('স্ট্রাইকার গুটির ওপর আছে, একটু সরান।');return}if(online==='guest'){send({t:'shoot',dx:a.dx,dy:a.dy,p:a.p});state='wait'}else fire(a.dx,a.dy,a.p)};
+cv.onpointercancel=()=>drag=null;
+$('pos').oninput=e=>{if(state!=='aim'||!myTurn())return;if(online==='guest'){striker.x=1000-e.target.value;send({t:'pos',x:striker.x})}else{striker.x=+e.target.value;sync(true)}};
+$('mode').onchange=e=>{mode=+e.target.value;wins=[0,0];reset()};
+$('new').onclick=()=>{wake();if(online==='guest')send({t:'new'});else reset()};
+$('guide').onclick=e=>{guide=!guide;e.target.textContent='নিশানা রেখা: '+(guide?'চালু':'বন্ধ')};
+$('snd').onclick=e=>{wake();sound=!sound;e.target.textContent='শব্দ: '+(sound?'চালু':'বন্ধ')};
+function loop(t){acc+=Math.min(.05,(t-last)/1000||0);last=t;
+ while(acc>=DT){acc-=DT;if(state!=='move'||online==='guest')continue;
+  const all=[...coins,striker],r=tick(all);
+  for(const b of r.gone){if(b.c!=='s')shot.push(b);beep(130,.4)}
+  if(r.hit>250)beep(500+Math.random()*200,Math.min(.2,r.hit/9000));
+  if(!r.moving)settle()}
+ if(state==='move')sync()
+ draw();requestAnimationFrame(loop)}
+
+/* ---- online: peer to peer, host runs the game ---- */
+let peer,conn,mic,outCall,inCall,room='',lastSync=0;
+const PRE='uthan-carrom-v1-',status=t=>$('net').textContent=t;
+const send=m=>{if(conn&&conn.open)conn.send(m)};
+function sync(force){if(online!=='host'||!conn||!conn.open||!coins||!striker)return;const now=performance.now();if(!force&&now-lastSync<40)return;lastSync=now;
+ send({t:'state',c:coins.map(b=>[Math.round(b.x*10)/10,Math.round(b.y*10)/10,b.out?1:0,b.c]),s:[striker.x,striker.y,striker.out?1:0],turn,state,debt,queen,pending,wins,names,msg:$('msg').textContent})}
+function chat(who,text){const p=document.createElement('p'),b=document.createElement('b');b.textContent=who+': ';p.append(b,String(text).slice(0,200));$('log').append(p);$('log').scrollTop=1e6}
+function onData(m){if(!m||typeof m!=='object')return;
+ if(m.t==='chat')return chat(name(online==='host'?1:0),m.text);
+ if(online==='host'){
+  if(m.t==='hello'){names[1]=String(m.name||'').slice(0,16)||'বন্ধু';wins=[0,0];status(name(1)+' রুমে এসেছে।');reset()}
+  else if(m.t==='new')reset();
+  else if(turn===1&&state==='aim'){
+   if(m.t==='pos'&&Number.isFinite(m.x)){striker.x=Math.max(225,Math.min(775,m.x));sync(true)}
+   if(m.t==='shoot'&&[m.dx,m.dy,m.p].every(Number.isFinite)){const l=Math.hypot(m.dx,m.dy);if(l&&free(striker.x,striker.y,SR))fire(m.dx/l,m.dy/l,Math.max(.08,Math.min(1,m.p)));else sync(true)}}
+ }else if(m.t==='state'){
+  const newTurn=turn!==m.turn||state!==m.state;
+  coins=m.c.map(([x,y,o,c])=>({...body(x,y,c),out:!!o}));striker={...body(m.s[0],m.s[1],'s'),out:!!m.s[2]};
+  ({turn,state,debt,queen,pending,wins,names}=m);hud();$('msg').textContent=m.msg;
+  $('pos').disabled=!(myTurn()&&state==='aim');if(newTurn&&myTurn())$('pos').value=1000-striker.x}}
+function connected(c){conn=c;$('chat').hidden=false;
+ c.on('data',onData);
+ c.on('close',()=>{if(conn!==c)return;conn=null;micOff();status('বন্ধু চলে গেছে।'+(online==='host'?' একই কোডে আবার ঢুকতে পারবে।':' "রুম ছাড়ুন" চেপে আবার ঢুকুন।'))})}
+function start(role){if(typeof Peer==='undefined'){status('অনলাইন অংশ লোড হয়নি। ইন্টারনেট দেখে পেজ রিফ্রেশ করুন।');return}
+ const nm=$('me').value.trim().slice(0,16);
+ const code=role==='host'?Array.from(crypto.getRandomValues(new Uint8Array(6)),n=>'abcdefghjkmnpqrstuvwxyz23456789'[n%31]).join(''):$('code').value.trim().toLowerCase();
+ if(code.length!==6){status('৬ অক্ষরের রুম কোড লিখুন।');return}
+ wake();gen++;drag=null;online=role;room=code;names=role==='host'?[nm||'হোস্ট','']:['',nm||'বন্ধু'];
+ $('lobby').hidden=true;$('tools').hidden=false;$('mode').disabled=true;$('copy').hidden=role!=='host';status('সংযোগ হচ্ছে…');
+ peer=role==='host'?new Peer(PRE+code):new Peer();
+ if(role==='host'){wins=[0,0];reset();state='wait';$('pos').disabled=true}else{state='wait';$('pos').disabled=true;$('msg').textContent=''}
+ peer.on('open',()=>{if(role==='host')status('রুম কোড: '+code+' — বন্ধুকে পাঠান। অপেক্ষা করছি…');
+  else{const c=peer.connect(PRE+code,{reliable:true});c.on('open',()=>{connected(c);status('রুমে ঢুকেছেন।');send({t:'hello',name:names[1]})})}});
+ peer.on('connection',c=>{if(role!=='host')return c.close();c.on('open',()=>{if(conn&&conn.open)return c.close();connected(c)})});
+ /* each side sends its own mic as a separate one-way call */
+ peer.on('call',call=>{if(!conn||call.peer!==conn.peer)return call.close();inCall=call;call.answer();
+  call.on('stream',st=>{$('voice').srcObject=st;$('voice').play().catch(()=>status('বন্ধুর কথা শুনতে স্ক্রিনে একবার চাপ দিন।'))})});
+ peer.on('error',e=>status(e.type==='peer-unavailable'?'এই কোডের রুম পাওয়া যায়নি।':'সংযোগে সমস্যা ('+e.type+')। রুম ছেড়ে আবার চেষ্টা করুন।'))}
+function micOff(){if(outCall)outCall.close();outCall=null;if(mic)mic.getTracks().forEach(t=>t.stop());mic=null;$('mic').textContent='মাইক: বন্ধ'}
+$('mic').onclick=async()=>{if(mic)return micOff();if(!conn){status('আগে বন্ধু রুমে আসুক।');return}
+ try{mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});outCall=peer.call(conn.peer,mic);$('mic').textContent='মাইক: চালু'}
+ catch(e){status('মাইক চালু হয়নি। ব্রাউজারে মাইকের অনুমতি দিন।')}};
+document.addEventListener('pointerdown',()=>{if($('voice').srcObject)$('voice').play().catch(()=>{})});
+$('host').onclick=()=>start('host');$('join').onclick=()=>start('guest');
+$('leave').onclick=()=>{micOff();if(peer)peer.destroy();location.hash='';location.reload()};
+$('copy').onclick=()=>{const u=location.href.split('#')[0]+'#'+room;navigator.clipboard.writeText(u).then(()=>status('লিংক কপি হয়েছে। রুম কোড: '+room)).catch(()=>status(u))};
+$('f').onsubmit=e=>{e.preventDefault();const t=$('text').value.trim();if(!t)return;if(!conn){status('আগে বন্ধু রুমে আসুক।');return}send({t:'chat',text:t});chat(name(online==='host'?0:1),t);$('text').value=''};
+$('code').value=location.hash.slice(1,7);
+reset();requestAnimationFrame(loop);
+</script>
