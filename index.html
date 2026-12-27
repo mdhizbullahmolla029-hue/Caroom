@@ -32,10 +32,26 @@ body{margin:0}*{box-sizing:border-box}
 input[type=text]{font:inherit;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:6px 10px;width:100%;min-width:0}
 #log{max-height:150px;overflow-y:auto;overflow-wrap:anywhere}#log p{margin:0}
 [hidden]{display:none!important}
+.big{display:flex;flex-direction:column;gap:10px}
+.coin{font:700 24px "Baloo Da 2",sans-serif;font-variant-numeric:tabular-nums}
+.shop{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.dot{width:22px;height:22px;border-radius:50%;flex:none}.shop span{flex:1;min-width:0}
 </style>
 <main>
 <h1>উঠান ক্যারম</h1>
-<div class="net">
+<section id="home" class="big">
+<div class="net"><div class="coin">🪙 <span id="coins"></span></div><div id="stats"></div>
+<input id="pname" type="text" maxlength="16" aria-label="প্রোফাইলের নাম">
+<select id="country" aria-label="দেশ"></select>
+<label>গেস্ট প্রোফাইল: তথ্য শুধু এই ফোনে থাকে।</label></div>
+<div class="net"><b>কম্পিউটারের সাথে ম্যাচ</b>
+<button data-bot="1">সহজ · ফি ৫০ · জিতলে ১০০</button><button data-bot="2">মাঝারি · ফি ১০০ · জিতলে ২০০</button><button data-bot="3">কঠিন · ফি ২০০ · জিতলে ৪০০</button>
+<button id="friend">বন্ধুর সাথে খেলুন</button><button id="two">দুইজন, এক ফোনে</button><div id="hmsg" role="status"></div></div>
+<div class="net" id="shop"></div>
+</section>
+<section id="play" class="big" hidden>
+<button id="back">← হোম</button>
+<div class="net" id="netbox">
 <div id="lobby" class="row">
 <input id="me" type="text" maxlength="16" placeholder="আপনার নাম" aria-label="আপনার নাম">
 <button id="host">রুম বানান</button>
@@ -47,11 +63,11 @@ input[type=text]{font:inherit;background:var(--bg);color:var(--fg);border:1px so
 <form id="f" class="row"><input id="text" type="text" maxlength="200" placeholder="মেসেজ লিখুন" aria-label="মেসেজ" autocomplete="off"><button>পাঠান</button></form></div>
 <audio id="voice" autoplay playsinline></audio>
 </div>
-<div class="score">
+<div class="score" id="sc">
 <div class="p" id="p0"><b id="n0"></b><span id="s0"></span></div>
 <div class="p" id="p1"><b id="n1"></b><span id="s1"></span></div>
 </div>
-<p id="msg" aria-live="polite"></p>
+<div id="table" class="big"><p id="msg" aria-live="polite"></p>
 <canvas id="c" width="1100" height="1100" aria-label="ক্যারম বোর্ড"></canvas>
 <div><label for="pos">স্ট্রাইকার ডানে-বামে সরান</label><input id="pos" type="range" min="225" max="775" value="500"></div>
 <div class="row">
@@ -63,6 +79,8 @@ input[type=text]{font:inherit;background:var(--bg);color:var(--fg);border:1px so
 </div>
 <details><summary>খেলার নিয়ম</summary>
 <p>বোর্ডের যেকোনো জায়গায় আঙুল রেখে শটের উল্টো দিকে টানুন, তারপর ছেড়ে দিন। যত বেশি টানবেন, তত জোরে শট হবে।<br>প্রথম খেলোয়াড়ের গুটি সাদা, দ্বিতীয়জনের কালো। নিজের গুটি পকেটে গেলে আবার খেলবেন।<br>লাল রানি ফেললে একই শটে বা পরের শটে নিজের একটি গুটি ফেলে কভার করতে হবে, না হলে রানি ফিরে আসবে।<br>স্ট্রাইকার পকেটে গেলে ফাউল: আপনার একটি গুটি বোর্ডে ফিরবে।<br>রানি কভার হওয়ার আগে কারও শেষ গুটি ফেলা যাবে না। যার সব গুটি আগে শেষ হবে, সে জিতবে।</p></details>
+</div>
+</section>
 </main>
 <script>
 const $=id=>document.getElementById(id),cv=$('c'),ctx=cv.getContext('2d');
@@ -98,7 +116,8 @@ const left=(i,a=coins)=>a.filter(b=>b.c===col(i)&&!b.out).length;
 const bn=n=>String(n).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
 function hud(){for(const i of[0,1]){$('n'+i).textContent=name(i)+(vsAI()?(i?' · কালো':' · সাদা'):'');
  $('s'+i).textContent='বাকি '+bn(left(i))+' · জয় '+bn(wins[i])+(queen===i?' · রানি ✓':'')+(debt[i]?' · জরিমানা '+bn(debt[i]):'');
- $('p'+i).classList.toggle('on',turn===i&&state!=='over')}}
+ $('p'+i).classList.toggle('on',turn===i&&state!=='over')}
+ $('new').hidden=cur!=='two'&&state!=='over'}
 const say=t=>{$('msg').textContent=t;sync(true)};
 function free(x,y,r){return!coins.some(b=>!b.out&&Math.hypot(b.x-x,b.y-y)<b.r+r)}
 function respawn(b){b.out=false;b.vx=b.vy=0;for(let d=0;d<300;d+=12)for(let t=0;t<6.28;t+=.4){const x=500+d*Math.cos(t),y=500+d*Math.sin(t);b.out=true;const ok=free(x,y,R);b.out=false;if(ok){b.x=x;b.y=y;return}}b.x=b.y=500}
@@ -108,7 +127,7 @@ function ready(prefix){state='aim';
  place(x);hud();say((prefix?prefix+' ':'')+(isAI()?'কম্পিউটার ভাবছে…':(vsAI()?'আপনার পালা। পেছনে টেনে ছাড়ুন।':name(turn)+'-এর পালা।')));
  $('pos').disabled=!myTurn();if(myTurn())$('pos').value=online==='guest'?1000-x:x;if(isAI())think(++gen)}
 function reset(){gen++;coins=rack();turn=0;debt=[0,0];queen=null;pending=false;drag=null;ready()}
-function fire(dx,dy,power){const v=MAXV*power;striker.vx=dx*v;striker.vy=dy*v;shot=[];state='move';$('pos').disabled=true;sync(true);beep(240,.25)}
+function fire(dx,dy,power){const v=MAXV*power*(cur==='bot'&&turn===0?1+STRIKERS[me.striker].bonus:1);striker.vx=dx*v;striker.vy=dy*v;shot=[];state='move';$('pos').disabled=true;sync(true);beep(240,.25)}
 function settle(){
  const me=turn,op=1-me,foul=striker.out;
  const mine=shot.filter(b=>b.c===col(me)),theirs=shot.filter(b=>b.c===col(op)),q=shot.find(b=>b.c==='q');
@@ -122,7 +141,7 @@ function settle(){
  /* last coin may not fall before the queen is covered */
  if(queen===null&&!pending)for(const i of[0,1])if(!left(i)){respawn(coins.find(b=>b.c===col(i)&&b.out));again=false;note='রানির আগে শেষ গুটি ফেলা যায় না।'}
  if(!pending&&queen!==null){const w=!left(me)?me:!left(op)?op:null;
-  if(w!==null){state='over';wins[w]++;hud();const pts=left(1-w)+(queen===w?3:0);say((vsAI()&&!w?'আপনি জিতেছেন':name(w)+' জিতেছে')+'! পয়েন্ট '+bn(pts)+'। “নতুন খেলা” চাপুন।');return}}
+  if(w!==null){state='over';wins[w]++;finish(w);hud();const pts=left(1-w)+(queen===w?3:0);say((vsAI()&&!w?'আপনি জিতেছেন':name(w)+' জিতেছে')+'! পয়েন্ট '+bn(pts)+'। “নতুন খেলা” চাপুন।');return}}
  if(pending&&!left(me)){respawn(coins.find(b=>b.c===col(me)&&b.out));again=false;respawn(qb);pending=false}
  if(!again)turn=op;ready(note)}
 /* computer: build aimed shots, simulate each, keep the best */
@@ -176,7 +195,7 @@ cv.onpointerup=()=>{if(!drag)return;const a=aim();drag=null;if(state!=='aim'||a.
 cv.onpointercancel=()=>drag=null;
 $('pos').oninput=e=>{if(state!=='aim'||!myTurn())return;if(online==='guest'){striker.x=1000-e.target.value;send({t:'pos',x:striker.x})}else{striker.x=+e.target.value;sync(true)}};
 $('mode').onchange=e=>{mode=+e.target.value;wins=[0,0];reset()};
-$('new').onclick=()=>{wake();if(online==='guest')send({t:'new'});else reset()};
+$('new').onclick=()=>{wake();if(cur==='bot')startBot(mode);else if(online==='guest')send({t:'new'});else reset()};
 $('guide').onclick=e=>{guide=!guide;e.target.textContent='নিশানা রেখা: '+(guide?'চালু':'বন্ধ')};
 $('snd').onclick=e=>{wake();sound=!sound;e.target.textContent='শব্দ: '+(sound?'চালু':'বন্ধ')};
 function loop(t){acc+=Math.min(.05,(t-last)/1000||0);last=t;
@@ -224,7 +243,7 @@ async function start(role){if(starting||online)return;starting=true;status('অ�
  const code=role==='host'?Array.from(crypto.getRandomValues(new Uint8Array(6)),n=>'abcdefghjkmnpqrstuvwxyz23456789'[n%31]).join(''):$('code').value.trim().toLowerCase();
  if(code.length!==6){status('৬ অক্ষরের রুম কোড লিখুন।');return}
  wake();gen++;drag=null;online=role;room=code;names=role==='host'?[nm||'হোস্ট','']:['',nm||'বন্ধু'];
- $('lobby').hidden=true;$('tools').hidden=false;$('mode').disabled=true;$('copy').hidden=role!=='host';status('সংযোগ হচ্ছে…');
+ $('lobby').hidden=true;$('table').hidden=false;$('tools').hidden=false;$('mode').disabled=true;$('copy').hidden=role!=='host';status('সংযোগ হচ্ছে…');
  peer=role==='host'?new Peer(PRE+code):new Peer();
  if(role==='host'){wins=[0,0];reset();state='wait';$('pos').disabled=true}else{state='wait';$('pos').disabled=true;$('msg').textContent=''}
  peer.on('open',()=>{if(role==='host')status('রুম কোড: '+code+' — বন্ধুকে পাঠান। অপেক্ষা করছি…');
@@ -244,5 +263,41 @@ $('leave').onclick=()=>{micOff();if(peer)peer.destroy();location.hash='';locatio
 $('copy').onclick=()=>{const u=location.href.split('#')[0]+'#'+room;navigator.clipboard.writeText(u).then(()=>status('লিংক কপি হয়েছে। রুম কোড: '+room)).catch(()=>status(u))};
 $('f').onsubmit=e=>{e.preventDefault();const t=$('text').value.trim();if(!t)return;if(!conn){status('আগে বন্ধু রুমে আসুক।');return}send({t:'chat',text:t});chat(name(online==='host'?0:1),t);$('text').value=''};
 $('code').value=location.hash.slice(1,7);
+
+/* ---- home, guest profile, coins ---- */
+const STRIKERS=[{n:'নীল',c:'#2f7fd1',cost:0,bonus:0},{n:'সবুজ',c:'#1f9d6b',cost:500,bonus:.05},{n:'বেগুনি',c:'#8a4fc4',cost:1500,bonus:.1},{n:'সোনালি',c:'#d98a12',cost:4000,bonus:.15}];
+const FEE=[0,50,100,200];
+var cur='home',me={name:'গেস্ট',country:'বাংলাদেশ',coins:500,win:0,loss:0,striker:0,own:[0]};
+try{Object.assign(me,JSON.parse(localStorage.getItem('uthan-me')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('uthan-me',JSON.stringify(me))}catch(e){}};
+for(const c of ['বাংলাদেশ','ভারত','পাকিস্তান','নেপাল','শ্রীলঙ্কা','সৌদি আরব','সংযুক্ত আরব আমিরাত','কাতার','মালয়েশিয়া','সিঙ্গাপুর','ইতালি','যুক্তরাজ্য','যুক্তরাষ্ট্র','কানাডা','অন্যান্য'])$('country').add(new Option(c,c));
+function home(){
+ $('coins').textContent=bn(me.coins);$('stats').textContent='জয় '+bn(me.win)+' · হার '+bn(me.loss);$('pname').value=me.name;$('country').value=me.country;
+ const box=$('shop');box.replaceChildren(Object.assign(document.createElement('b'),{textContent:'স্ট্রাইকার আপগ্রেড'}));
+ STRIKERS.forEach((k,i)=>{const row=document.createElement('div'),dot=document.createElement('i'),t=document.createElement('span'),b=document.createElement('button');
+  row.className='shop';dot.className='dot';dot.style.background=k.c;t.textContent=k.n+' · জোর +'+bn(k.bonus*100)+'%';
+  b.textContent=me.striker===i?'ব্যবহার হচ্ছে':me.own.includes(i)?'ব্যবহার করুন':'🪙 '+bn(k.cost);b.disabled=me.striker===i||(!me.own.includes(i)&&me.coins<k.cost);
+  b.onclick=()=>{if(!me.own.includes(i)){me.coins-=k.cost;me.own.push(i)}me.striker=i;save();home()};
+  row.append(dot,t,b);box.append(row)});
+}
+function show(where){cur=where;const h=where==='home';$('home').hidden=!h;$('play').hidden=h;
+ $('netbox').hidden=where!=='friend';$('table').hidden=false;$('mode').hidden=true;$('skin').hidden=true;$('skin').value=STRIKERS[me.striker].c;scrollTo(0,0)}
+function startBot(level){
+ if(me.coins<FEE[level]){$('hmsg').textContent='কয়েন কম। সহজ ম্যাচের জন্যও কম পড়লে ২০০ ফ্রি কয়েন পাবেন।';if(me.coins<FEE[1]){me.coins=200;save();home()}return}
+ me.coins-=FEE[level];me.loss++;save();wake();show('bot');mode=level;wins=[0,0];reset()} /* leaving early stays a loss */
+function finish(w){if(cur!=='bot')return;if(w===0){me.loss--;me.win++;me.coins+=FEE[mode]*2}save()}
+let armed=0;
+$('back').onclick=()=>{const playing=state!=='over'&&(cur==='bot'||(cur==='friend'&&conn));
+ if(playing&&Date.now()-armed>4000){armed=Date.now();$('back').textContent='বের হলে হেরে যাবেন। আবার চাপুন';setTimeout(()=>$('back').textContent='← হোম',4000);return}
+ $('back').textContent='← হোম';armed=0;if(online){$('leave').click();return}
+ gen++;mode=0;reset();show('home');$('hmsg').textContent='';home()};
+for(const b of document.querySelectorAll('[data-bot]'))b.onclick=()=>startBot(+b.dataset.bot);
+$('two').onclick=()=>{show('two');mode=0;wins=[0,0];reset()};
+function friend(){show('friend');mode=0;reset();$('table').hidden=true;$('me').value=me.name;$('me').hidden=true}
+$('friend').onclick=friend;
+$('pname').onchange=e=>{me.name=e.target.value.trim().slice(0,16)||'গেস্ট';save()};
+$('country').onchange=e=>{me.country=e.target.value;save()};
+home();mode=0;
 reset();requestAnimationFrame(loop);
+if(location.hash.length===7)friend();
 </script>
