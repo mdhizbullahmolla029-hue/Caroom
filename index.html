@@ -64,7 +64,6 @@ input[type=text]{font:inherit;background:var(--bg);color:var(--fg);border:1px so
 <details><summary>খেলার নিয়ম</summary>
 <p>বোর্ডের যেকোনো জায়গায় আঙুল রেখে শটের উল্টো দিকে টানুন, তারপর ছেড়ে দিন। যত বেশি টানবেন, তত জোরে শট হবে।<br>প্রথম খেলোয়াড়ের গুটি সাদা, দ্বিতীয়জনের কালো। নিজের গুটি পকেটে গেলে আবার খেলবেন।<br>লাল রানি ফেললে একই শটে বা পরের শটে নিজের একটি গুটি ফেলে কভার করতে হবে, না হলে রানি ফিরে আসবে।<br>স্ট্রাইকার পকেটে গেলে ফাউল: আপনার একটি গুটি বোর্ডে ফিরবে।<br>রানি কভার হওয়ার আগে কারও শেষ গুটি ফেলা যাবে না। যার সব গুটি আগে শেষ হবে, সে জিতবে।</p></details>
 </main>
-<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 const $=id=>document.getElementById(id),cv=$('c'),ctx=cv.getContext('2d');
 const R=27,SR=34,PR=48,DT=1/240,MAXV=3800,PK=[[44,44],[956,44],[44,956],[956,956]],BASE=[835,165];
@@ -190,6 +189,12 @@ function loop(t){acc+=Math.min(.05,(t-last)/1000||0);last=t;
  draw();requestAnimationFrame(loop)}
 
 /* ---- online: peer to peer, host runs the game ---- */
+/* try several sources for the connection library */
+const LIBS=['https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js','https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js','https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js'];
+let libJob;
+function loadLib(){if(typeof Peer!=='undefined')return Promise.resolve(true);
+ return libJob=libJob||(async()=>{for(const src of LIBS){await new Promise(done=>{const s=document.createElement('script'),t=setTimeout(done,8000);s.src=src;s.onload=s.onerror=()=>{clearTimeout(t);done()};document.head.append(s)});if(typeof Peer!=='undefined')return true}libJob=null;return false})()}
+loadLib();
 let peer,conn,mic,outCall,inCall,room='',lastSync=0;
 const PRE='uthan-carrom-v1-',status=t=>$('net').textContent=t;
 const send=m=>{if(conn&&conn.open)conn.send(m)};
@@ -212,7 +217,9 @@ function onData(m){if(!m||typeof m!=='object')return;
 function connected(c){conn=c;$('chat').hidden=false;
  c.on('data',onData);
  c.on('close',()=>{if(conn!==c)return;conn=null;micOff();status('বন্ধু চলে গেছে।'+(online==='host'?' একই কোডে আবার ঢুকতে পারবে।':' "রুম ছাড়ুন" চেপে আবার ঢুকুন।'))})}
-function start(role){if(typeof Peer==='undefined'){status('অনলাইন অংশ লোড হয়নি। ইন্টারনেট দেখে পেজ রিফ্রেশ করুন।');return}
+let starting=false;
+async function start(role){if(starting||online)return;starting=true;status('অনলাইন অংশ লোড হচ্ছে…');const ok=await loadLib();starting=false;
+ if(!ok){status('অনলাইন অংশ লোড হলো না (ভার্সন ২)। Wi-Fi বা অন্য নেট দিয়ে চেষ্টা করুন।');return}
  const nm=$('me').value.trim().slice(0,16);
  const code=role==='host'?Array.from(crypto.getRandomValues(new Uint8Array(6)),n=>'abcdefghjkmnpqrstuvwxyz23456789'[n%31]).join(''):$('code').value.trim().toLowerCase();
  if(code.length!==6){status('৬ অক্ষরের রুম কোড লিখুন।');return}
