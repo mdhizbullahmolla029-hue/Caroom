@@ -137,9 +137,30 @@ body.friend:not(.match) #sc,body.friend:not(.match) #table{display:none}
 .pc input,.pc select{font:inherit;width:100%;background:#0d1f19;color:#fff;border:1px solid #ffffff30;border-radius:8px;padding:6px 10px;margin-bottom:8px}
 .pbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 #clock{width:max-content;margin:2px auto;padding:1px 14px;border-radius:14px;background:#0006;color:#fff;font:700 18px "Baloo Da 2",sans-serif}#clock.low{background:#c0392b}
+/* match screen: nothing moves during a shot, coin colour beside the picture, compact controls */
+body.match #clock[hidden]{display:block!important;visibility:hidden}
+body.match main{gap:6px;padding-top:6px;padding-bottom:6px}
+body.match #play,body.match #table{display:flex;flex-direction:column;gap:6px}
+body.match #clock{margin:0 auto}
+body.match .who{display:grid;grid-template-columns:auto auto;justify-content:start;align-items:center;column-gap:8px;row-gap:0}
+body.match .who.r{justify-content:end}
+body.match .who>.fw,body.match .who>.av{grid-column:1;grid-row:1}
+body.match .who>.cnt{grid-column:2;grid-row:1}
+body.match .who.r>.fw,body.match .who.r>.av{grid-column:2}
+body.match .who.r>.cnt{grid-column:1}
+body.match .who>.nm,body.match .who>.lvtag{grid-column:1/-1;line-height:1.3}
+body.match .who.r>.nm,body.match .who.r>.lvtag{justify-self:end}
+body.match .who .fw{--fs:64px}body.match .who .fw[data-t="-1"]{--fs:58px}
+body.match .cnt i{width:26px;height:26px}
+body.match #c{width:100%;max-width:max(260px,calc(100vh - 300px));max-width:max(260px,calc(100dvh - 300px));height:auto;margin:0 auto;display:block}
+body.match #pos{height:24px;border-width:2px;border-radius:12px}
+body.match #pos::-webkit-slider-thumb{width:30px;height:30px;border-width:4px}
+body.match #pos::-moz-range-thumb{width:24px;height:24px;border-width:4px}
+body.match #dock{justify-content:center;gap:18px;margin-top:2px}
+body.match #dock button{width:46px;height:46px;font-size:21px}
 </style>
 <main>
-<h1>Carrom Board <small style="font-size:13px">ভার্সন ২২</small></h1>
+<h1>Carrom Board <small style="font-size:13px">ভার্সন ২৩</small></h1>
 <section id="home" class="big">
 <button id="gear">⚙️ সেটিংস</button>
 <div class="net" id="set"><b>সেটিংস</b>
