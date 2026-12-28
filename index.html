@@ -139,7 +139,7 @@ body.friend:not(.match) #sc,body.friend:not(.match) #table{display:none}
 #clock{width:max-content;margin:2px auto;padding:1px 14px;border-radius:14px;background:#0006;color:#fff;font:700 18px "Baloo Da 2",sans-serif}#clock.low{background:#c0392b}
 </style>
 <main>
-<h1>Carrom Board <small style="font-size:13px">ভার্সন ২০</small></h1>
+<h1>Carrom Board <small style="font-size:13px">ভার্সন ২১</small></h1>
 <section id="home" class="big">
 <button id="gear">⚙️ সেটিংস</button>
 <div class="net" id="set"><b>সেটিংস</b>
@@ -182,7 +182,7 @@ body.friend:not(.match) #sc,body.friend:not(.match) #table{display:none}
 <div><label for="pos">স্ট্রাইকার ডানে-বামে সরান</label><input id="pos" type="range" min="225" max="775" value="500"></div>
 <div class="row">
 <select id="mode" aria-label="খেলার ধরন"><option value="1">কম্পিউটার: সহজ</option><option value="2" selected>কম্পিউটার: মাঝারি</option><option value="3">কম্পিউটার: কঠিন</option><option value="0">দুইজন, এক ফোনে</option></select>
-<select id="skin" aria-label="স্ট্রাইকারের রং"><option value="#2f7fd1">নীল স্ট্রাইকার</option><option value="#1f9d6b">সবুজ স্ট্রাইকার</option><option value="#8a4fc4">বেগুনি স্ট্রাইকার</option><option value="#d98a12">সোনালি স্ট্রাইকার</option></select>
+<select id="skin" aria-label="স্ট্রাইকারের রং"><option value="#2f7fd1">নীল স্ট্রাইকার</option><option value="#1f9d6b">সবুজ স্ট্রাইকার</option><option value="#8a4fc4">বেগুনি স্ট্রাইকার</option><option value="#d98a12">সোনালি স্ট্রাইকার</option><option value="#0fbf8f">পান্না স্ট্রাইকার</option><option value="#d81e5b">রুবি স্ট্রাইকার</option></select>
 <button id="guide">নিশানা রেখা: চালু</button>
 <button id="snd">শব্দ: চালু</button>
 <button id="new">নতুন খেলা</button>
@@ -381,7 +381,7 @@ $('f').onsubmit=e=>{e.preventDefault();const t=$('text').value.trim();if(!t)retu
 $('code').value=location.hash.slice(1,7);
 
 /* ---- home, guest profile, coins ---- */
-const STRIKERS=[{n:'নীল',c:'#2f7fd1',cost:0,bonus:0},{n:'সবুজ',c:'#1f9d6b',cost:500,bonus:.05},{n:'বেগুনি',c:'#8a4fc4',cost:1500,bonus:.1},{n:'সোনালি',c:'#d98a12',cost:4000,bonus:.15}];
+const STRIKERS=[{n:'নীল',c:'#2f7fd1',cost:0,bonus:0},{n:'সবুজ',c:'#1f9d6b',cost:500,bonus:.05},{n:'বেগুনি',c:'#8a4fc4',cost:1500,bonus:.1},{n:'সোনালি',c:'#d98a12',cost:4000,bonus:.15},{n:'পান্না',c:'#0fbf8f',cost:0,bonus:.05,lv:10},{n:'রুবি',c:'#d81e5b',cost:0,bonus:.1,lv:20}];
 const FEE=[0,50,100,200];
 var cur='home',me={name:'গেস্ট',country:'বাংলাদেশ',coins:500,win:0,loss:0,striker:0,own:[0]};
 try{Object.assign(me,JSON.parse(localStorage.getItem('uthan-me')||'{}'))}catch(e){}
@@ -392,8 +392,9 @@ function home(){
  const box=$('shop');box.replaceChildren(Object.assign(document.createElement('b'),{textContent:'স্ট্রাইকার আপগ্রেড'}));
  STRIKERS.forEach((k,i)=>{const row=document.createElement('div'),dot=document.createElement('i'),t=document.createElement('span'),b=document.createElement('button');
   row.className='shop';dot.className='dot';dot.style.background=k.c;t.textContent=k.n+' · জোর +'+bn(k.bonus*100)+'%';
-  b.textContent=me.striker===i?'ব্যবহার হচ্ছে':me.own.includes(i)?'ব্যবহার করুন':'🪙 '+bn(k.cost);b.disabled=me.striker===i||(!me.own.includes(i)&&me.coins<k.cost);
-  b.onclick=()=>{if(!me.own.includes(i)){me.coins-=k.cost;me.own.push(i)}me.striker=i;save();home()};
+  const lvOk=k.lv&&window.LV&&LV.level()>=k.lv,has=k.lv?lvOk:me.own.includes(i);
+  b.textContent=me.striker===i?'ব্যবহার হচ্ছে':has?'ব্যবহার করুন':k.lv?'🔒 লেভেল '+bn(k.lv):'🪙 '+bn(k.cost);b.disabled=me.striker===i||(!has&&(!!k.lv||me.coins<k.cost));
+  b.onclick=()=>{if(!k.lv&&!me.own.includes(i)){me.coins-=k.cost;me.own.push(i)}me.striker=i;save();home()};
   row.append(dot,t,b);box.append(row)});
 }
 let tt;
@@ -403,8 +404,11 @@ function paint(){if(!coins)return;const mine=online==='guest'?1:0;
  for(const side of[0,1]){const i=side?1-mine:mine,n=cur==='bot'?(side?'বট':me.name):name(i);
   $('m'+side).textContent=n;$('a'+side).textContent=cur==='bot'&&side?'🤖':Array.from(lang!=='bn'?(n==='গেস্ট'?'G':n.startsWith('খেলোয়াড়')?'P':n):n)[0]||'?';
   $('k'+side).textContent=bn(left(i));$('d'+side).style.background=i?'#2a211d':'#f4e6c4';$('w'+side).classList.toggle('on',turn===i&&state!=='over')}
- for(const side of[0,1]){const mine2=online==='guest'?1:0,inf=online&&window.N&&N.info[side?1-mine2:mine2],av=$('a'+side);
-  av.style.backgroundImage=inf&&inf.photo?`url(${inf.photo})`:'';av.style.backgroundSize='cover';if(inf&&inf.photo)av.textContent=''}
+ if(window.LV)for(const side of[0,1]){const mine2=online==='guest'?1:0,i=side?1-mine2:mine2,inf=online&&window.N&&N.info[i],av=$('a'+side);
+  const L=inf?(i===mine2?LV.level():inf.level):(cur==='bot'&&!side?LV.level():0);
+  LV.frame(av,L);av.style.backgroundImage=inf&&inf.photo?`url(${inf.photo})`:'';av.style.backgroundSize='cover';if(inf&&inf.photo)av.textContent='';
+  let tag=$('w'+side).querySelector('.lvtag');if(!tag){tag=document.createElement('div');tag.className='lvtag';$('m'+side).after(tag)}
+  const t=L?'LEVEL '+bn(L):'';if(tag.textContent!==t)tag.textContent=t}
  $('pot').textContent=cur==='bot'?'🪙 '+bn(FEE[mode]*2):'';
  document.body.style.setProperty('--sk',$('skin').value)}
 function show(where){cur=where;if($('modes'))$('modes').hidden=true;document.body.classList.toggle('lobby',where==='home');document.body.classList.toggle('friend',where==='friend');if($('veil'))$('veil').hidden=true;document.body.classList.toggle('match',where==='bot'||where==='two');$('toast').classList.remove('open');$('schat').classList.remove('open');$('smenu').classList.remove('open');
@@ -461,7 +465,7 @@ $('pclose').onclick=closePanel;$('veil').onclick=e=>{if(e.target===$('veil'))clo
 $('lset').onclick=()=>panel(setBox);$('neq').onclick=()=>panel(shopBox);
 $('lbot').onclick=()=>{$('hmsg').textContent='';panel(botBox)};
 const vsBox=el('<div class="net"><b>১ বনাম ১</b></div>');vsBox.append($('friend'),$('two'));stash.append(vsBox);$('lvs').onclick=()=>panel(vsBox);$('nfr').onclick=()=>{closePanel();$('friend').click()};
-$('lmail').onclick=()=>soon('মেইল');$('lspin').onclick=()=>soon('লাকি স্পিন');$('llevel').onclick=()=>soon('লেভেল');$('nrank').onclick=()=>soon('র‍্যাঙ্ক');$('nshop').onclick=()=>soon('দোকান');
+$('lmail').onclick=()=>soon('মেইল');$('lspin').onclick=()=>soon('লাকি স্পিন');$('nrank').onclick=()=>soon('র‍্যাঙ্ক');$('nshop').onclick=()=>soon('দোকান');
 $('lfree').onclick=()=>{const day=new Date().toDateString(),got=me.day===day;if(!got){me.day=day;me.coins+=100;save();home()}
  panel(el('<div class="net once"><b>'+(got?'আজকের কয়েন নেওয়া হয়ে গেছে। কাল আবার আসুন।':'আপনি ১০০ ফ্রি কয়েন পেলেন!')+'</b></div>'))};
 
@@ -615,7 +619,7 @@ const pv=el(`<div id="prof" hidden role="dialog" aria-label="প্লেয়�
 <div class="pbtns"><button id="pphoto">🖼️ ছবি বদলান</button><button id="pdel">ছবি মুছুন</button></div><input type="file" id="pfile" accept="image/*" hidden></div>
 <div class="pc"><h3>⭐ আমার সম্পর্কে</h3><div class="user" id="pab"></div><div class="pbtns"><button id="pedit">✏️ প্রোফাইল সম্পাদনা</button></div>
 <form id="pform" hidden><br><input id="en" maxlength="16" aria-label="প্রোফাইলের নাম" placeholder="প্রোফাইলের নাম"><select id="ec" aria-label="দেশ"></select><input id="ea" maxlength="80" aria-label="আমার সম্পর্কে" placeholder="আমার সম্পর্কে"><div class="pbtns"><button>সংরক্ষণ করুন</button></div></form></div>
-<div class="pc">জয়-হার এখন শুধু কম্পিউটার ম্যাচের হিসাব। র‍্যাঙ্কিং চালু হবে অনলাইন ডেটাবেস যোগ হলে।<div id="perr" role="status"></div></div>
+<div class="pc">লগইন অবস্থায় কম্পিউটার ও অনলাইন ম্যাচের জয়-হার গোনা হয়। র‍্যাঙ্কিং শীঘ্রই আসছে।<div id="perr" role="status"></div></div>
 <button id="phome">🏠 হোমে ফিরুন</button></div>`);
 $('veil').before(pv);
 const countries=[...$('country').options].map(o=>o.value);
@@ -703,23 +707,166 @@ function push(){if(!me.uid)return;const pr=prof(),uid=me.uid;if(!pr.synced)retur
   .then(()=>{pr.dirty=false;saveProfiles();cnote('অনলাইনে সেভ হয়েছে।')})
   .catch(e=>cnote('অনলাইনে সেভ হয়নি: '+e.code))}
 /* match results: the one place a result leaves the phone. A server-verified version replaces this. */
+const matchId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 function flush(){const uid=me.uid;if(!uid||!online2(uid)||C.busy)return;
- const q=profiles[uid].queue||[],r=q[0];if(!r)return;C.busy=true;
- ref('stats',uid).update({matches:INC(1),wins:INC(r==='w'?1:0),losses:INC(r==='l'?1:0),updatedAt:TS()})
-  .then(async()=>{profiles[uid].queue.shift();saveProfiles();const st=await ref('stats',uid).get(SERVER);if(me.uid===uid){C.stats=st.data();refresh()}})
-  .catch(()=>{}) /* the rules allow one result per 30 seconds, so it is retried */
-  .finally(()=>{C.busy=false})}
+ const q=profiles[uid].queue||[];if(!q[0])return;if(typeof q[0]==='string'){q[0]={r:q[0],id:matchId()};saveProfiles()}
+ const{r,id}=q[0],db=firebase.firestore(),rec=db.collection('results').doc(uid).collection('m').doc(id),batch=db.batch();C.busy=true;
+ batch.set(rec,{at:TS()});
+ batch.update(ref('stats',uid),{matches:INC(1),wins:INC(r==='w'?1:0),losses:INC(r==='l'||r==='q'?1:0),draws:INC(r==='d'?1:0),quit:INC(r==='q'?1:0),last:id,updatedAt:TS()});
+ const done=async()=>{profiles[uid].queue.shift();saveProfiles();const st=await ref('stats',uid).get(SERVER);if(me.uid===uid){C.stats=st.data();refresh()}};
+ batch.commit().then(done)
+  /* already counted: drop it. Otherwise (30 second limit, no network) try again later */
+  .catch(async()=>{const m=await rec.get(SERVER);if(m.exists)await done()})
+  .catch(()=>{}).finally(()=>{C.busy=false})}
 function result(r){let uid=null;try{uid=localStorage.getItem(OPEN);localStorage.removeItem(OPEN)}catch(e){}
- const pr=uid&&profiles[uid];if(!pr)return;(pr.queue=pr.queue||[]).push(r);saveProfiles();flush()}
+ const pr=uid&&profiles[uid];if(!pr)return;(pr.queue=pr.queue||[]).push({r,id:matchId()});saveProfiles();flush()}
 /* watch matches from outside, leaving the game and coin code untouched */
 const startBot0=startBot,finish0=finish,show0=show;
 startBot=function(level){const before=me.loss;startBot0(level);if(me.loss===before+1&&me.uid)try{localStorage.setItem(OPEN,me.uid)}catch(e){}};
 finish=function(w){const bot=cur==='bot';finish0(w);if(bot)result(w===0?'w':'l')};
-show=function(where){show0(where);if(where==='home')result('l')};
-result('l'); /* a match that was closed half way */
+show=function(where){show0(where);if(where==='home')result('q')};
+result('q'); /* a match that was closed half way */
 const retry=()=>{if(!me.uid||!window.firebase||!firebase.auth)return;const u=firebase.auth().currentUser;if(!u)return;if(!C.ready)cloudStart(u);else{const pr=prof();if(pr.dirty)push();flush()}};
 setInterval(retry,31000);addEventListener('online',retry);
 applyProfile();
+
+/* ---- level system. XP is worked out from the match record on the server, it is never stored or sent on its own ---- */
+var LV=(function(){
+/* change these to change the progression (keep the Firestore rules in step) */
+const XP={w:100,d:30,l:10},need=L=>25*(L-1)*(L+2);   /* 0,100,250,450,700,1000,1350,1750,2200,2700,... */
+const TIERS=[['Bronze','BEGINNER','#8a4b1f','#f0a867','#c97a3d'],['Silver','SKILLED','#6b7787','#ffffff','#b9c4d2'],['Gold','EXPERT','#9a6b00','#fff2a8','#ffc21f'],
+ ['Diamond','MASTER','#0a63b8','#dffbff','#2fc4ff'],['Platinum','CHAMPION','#6d52a8','#ffffff','#cdb6ff'],['Legend','LEGEND','#8d0f0f','#ffe27a','#ff4326']];
+const BADGE={5:'🥉 ব্রোঞ্জ ব্যাজ',10:'🥈 সিলভার ব্যাজ',15:'🥇 গোল্ড ব্যাজ',20:'💠 ডায়মন্ড ব্যাজ',25:'👑 চ্যাম্পিয়ন ব্যাজ'},SKIN={10:'পান্না স্ট্রাইকার',20:'রুবি স্ট্রাইকার'};
+const tier=L=>Math.min(5,Math.floor((L-1)/5));
+const xpOf=s=>s?XP.w*(s.wins||0)+XP.d*(s.draws||0)+XP.l*Math.max(0,(s.losses||0)-(s.quit||0)):0;
+const levelOf=x=>{let L=1;while(L<500&&x>=need(L+1))L++;return L};
+const reward=L=>({coins:L>1?50*L:0,gems:L%5===0?L:0,frame:L>1&&(L-1)%5===0&&L<=26?TIERS[tier(L)][0]:'',skin:SKIN[L]||'',badge:BADGE[L]||''});
+const gemsUpTo=L=>{let g=0;for(let i=2;i<=L;i++)g+=reward(i).gems;return g};
+const stats=()=>me.uid?(C.stats||prof().st||null):null,total=()=>xpOf(stats()),level=()=>levelOf(total());
+const two=L=>bn(L<10?'0'+L:L),label=L=>'LEVEL '+two(L)+' - '+TIERS[tier(L)][1];
+
+/* original frame art, drawn in code */
+let uid=0;
+function frameSVG(t){const[,,d,l,m]=TIERS[t],g='fg'+(++uid);let s=`<svg viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradient id="${g}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${l}"/><stop offset=".45" stop-color="${m}"/><stop offset=".72" stop-color="${d}"/><stop offset="1" stop-color="${l}"/></linearGradient></defs>`;
+ const fill=`fill="url(#${g})" stroke="${d}" stroke-width=".8"`;
+ if(t>=4)for(const k of[1,-1]){const n=t===5?5:4;for(let i=0;i<n;i++)s+=`<path ${fill} transform="translate(60 60) scale(${k} 1)" d="M34 ${18-i*9}Q${60-i} ${6-i*11} ${59-i*3} ${-20-i*7}Q${46-i*2} ${-4-i*7} 36 ${6-i*9}Z"/>`}
+ const leaves=t===0?5:t===1?6:7;for(const k of[1,-1])for(let i=0;i<leaves;i++){const a=(100+i*(118/(leaves-1)))*Math.PI/180,x=60+k*Math.cos(a)*47,y=60+Math.sin(a)*47;
+  s+=`<ellipse ${fill} cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="8.5" ry="3.6" transform="rotate(${(k>0?a*180/Math.PI+128:52-a*180/Math.PI).toFixed(0)} ${x.toFixed(1)} ${y.toFixed(1)})"/>`}
+ s+=`<circle cx="60" cy="60" r="41" fill="none" stroke="url(#${g})" stroke-width="7"/><circle cx="60" cy="60" r="44.8" fill="none" stroke="${d}" stroke-width="1.2"/><circle cx="60" cy="60" r="37.6" fill="none" stroke="${l}" stroke-width="1.2"/>`;
+ s+=`<circle class="shine" cx="60" cy="60" r="41" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-dasharray="26 232" opacity=".75"/>`;
+ if(t===2||t>=4)s+=`<path ${fill} d="M42 21L40 3L51 11L60 0L69 11L80 3L78 21Q60 15 42 21Z"/><circle cx="60" cy="12" r="3.2" fill="${t===5?'#ff2d55':'#d0313f'}"/>`;
+ else if(t===3)s+=`<path ${fill} d="M60 4L70 15L60 27L50 15Z"/><path fill="#fff" opacity=".7" d="M60 7L65 15H55Z"/>`;
+ s+=`<path ${fill} d="M60 93L69 103L60 114L51 103Z"/>`;
+ return s+'</svg>'}
+/* put (or update) a frame around any picture element */
+function frame(node,L){let w=node.parentElement;if(!w.classList.contains('fw')){w=document.createElement('span');w.className='fw';node.before(w);w.append(node)}
+ const t=L?tier(L):-1;if(w.dataset.t!==String(t)){w.dataset.t=t;w.querySelector(':scope>svg')?.remove();if(t>=0){w.insertAdjacentHTML('beforeend',frameSVG(t));w.style.setProperty('--glow',TIERS[t][4])}}return w}
+function pic(L,photo,name){const f=document.createElement('div');f.className='face user';if(photo)f.style.backgroundImage=`url(${photo})`;else f.textContent=Array.from(name||'?')[0];const box=document.createElement('div');box.append(f);frame(f,L);return box.firstChild}
+
+const css=document.createElement('style');css.textContent=`
+.fw{position:relative;display:inline-grid;place-items:center;flex:none;width:var(--fs,96px);height:var(--fs,96px)}
+.fw>*:first-child{width:63%!important;height:63%!important;min-width:0;border-radius:50%!important;border:0!important;box-shadow:none!important;background-size:cover!important;background-position:center!important;padding:0!important;display:grid;place-items:center;font-size:calc(var(--fs,96px)*.28)!important;margin:0}
+.fw[data-t="-1"]>*:first-child{width:84%!important;height:84%!important;border:2px solid #ffffff55!important}
+.fw>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;filter:drop-shadow(0 0 6px var(--glow))}
+.fw .face{background-color:#12695f;color:#fff;font-weight:700}
+.fw .shine{transform-origin:60px 60px;animation:lvs 3.2s linear infinite}@keyframes lvs{to{transform:rotate(360deg)}}
+.cta{grid-template-columns:1fr!important}
+.lvlogo{flex:none;font:italic 800 17px/1 "Baloo Da 2",sans-serif;color:#fff;text-shadow:0 2px 0 #000}.lvlogo b{display:block;color:#ffc928}
+#lvbox{position:absolute;left:6px;top:4px;z-index:2;width:136px;display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center}
+#lvbox .fw{--fs:104px}#lob #lvbox #lav{cursor:pointer}
+#lob #lvtap{display:flex;flex-direction:column;align-items:center;gap:3px;width:100%;background:#0b1a16d9;border:1px solid #ffc92866;border-radius:14px;padding:5px 6px;color:#fff}
+.lvname{font:800 11px/1.3 "Baloo Da 2",sans-serif;color:#ffd95a;white-space:nowrap}
+.xbar{display:block;width:100%;height:9px;border-radius:6px;background:#000a;border:1px solid #ffffff30;overflow:hidden}.xbar i{display:block;height:100%;background:linear-gradient(90deg,#ffb300,#ffe66b)}
+.xtxt{font-size:11px;font-variant-numeric:tabular-nums}
+.side[style*="left"]{top:222px!important}
+.lvtag{font:800 11px/1.4 "Baloo Da 2",sans-serif;color:#ffd95a}
+.who .fw{--fs:76px}.who .fw[data-t="-1"]{--fs:64px}.who .fw .av{color:#fff}
+.who.on .fw>.av{box-shadow:0 0 14px #ffd25a!important;background-color:#0d3b3d}
+#lvpage,#lvup{position:fixed;inset:0;z-index:45;overflow-y:auto;color:#eafffb;font-family:"Hind Siliguri",sans-serif;background:linear-gradient(#072a24,#041210);
+ padding:max(10px,env(safe-area-inset-top,0px)) 12px max(20px,env(safe-area-inset-bottom,0px));box-sizing:border-box}
+#lvpage *,#lvup *{box-sizing:border-box}
+#lvpage h2{margin:0;font:800 22px/1.4 "Baloo Da 2",sans-serif}
+#lvpage .hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+#lvpage .hd button{width:40px;height:40px;border-radius:50%;border:2px solid #2ff3e0aa;background:#0b3b37;color:#fff;font-size:19px}
+#lvpage .card{border:1.5px solid #2ff3e066;border-radius:16px;background:#ffffff0a;padding:12px;margin-bottom:10px}
+#lvpage h3{margin:0 0 8px;font:700 16px/1.4 "Baloo Da 2",sans-serif;color:#ffd95a;text-align:center}
+#lvpage .me{display:flex;gap:12px;align-items:center}#lvpage .me>div{flex:1;min-width:0}#lvpage .me .fw{--fs:128px;flex:none}
+#lvpage .g{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center;font-size:12px}#lvpage .g b{display:block;font-size:19px}
+#lvpage .frames{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 6px;text-align:center;font-size:12px;justify-items:center}#lvpage .frames .fw{--fs:88px}
+#lvpage .frames .off,#lvpage .lrow.off{opacity:.55}
+#lvpage .lrow{display:flex;gap:10px;align-items:center;border-top:1px solid #ffffff1a;padding:8px 0;font-size:13px}
+#lvpage .lrow.cur{background:#ffc9281f;border-radius:10px;padding:8px}
+#lvpage .lrow>b{width:46px;flex:none;font:800 18px "Baloo Da 2",sans-serif;color:#ffd95a}#lvpage .lrow>div{flex:1;min-width:0}#lvpage .lrow small{display:block;color:#a9d6cd}
+#lvup{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;z-index:60;background:radial-gradient(circle at 50% 38%,#5a4300 0,#0a2a24 45%,#020b09)}
+#lvup .t{font:italic 800 40px/1.3 "Baloo Da 2",sans-serif;color:#ffe27a;text-shadow:0 3px 0 #7a4b00,0 0 24px #ffc928;animation:lvpop .5s cubic-bezier(.2,1.7,.4,1)}
+#lvup .fw{--fs:170px;animation:lvpop .7s cubic-bezier(.2,1.5,.4,1)}
+#lvup .n{font:800 34px/1.3 "Baloo Da 2",sans-serif}
+#lvup .gifts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:340px}
+#lvup .gifts span{border:1px solid #ffc928;border-radius:12px;background:#0008;padding:6px 12px;font-weight:600}
+#lvup button{margin-top:8px;min-width:200px;min-height:52px;border:0;border-radius:16px;background:linear-gradient(#ffe066,#f0a400);color:#241600;font:800 22px "Baloo Da 2",sans-serif;box-shadow:0 5px 0 #8a5a00}
+.conf{position:fixed;top:-14px;width:8px;height:13px;pointer-events:none;animation:lvfall linear infinite}
+@keyframes lvfall{to{transform:translateY(110vh) rotate(720deg)}}@keyframes lvpop{from{opacity:0;transform:scale(.3)}}
+@media (prefers-reduced-motion:reduce){.fw .shine,.conf,#lvup .t,#lvup .fw{animation:none}.conf{display:none}}`;
+document.head.append(css);
+
+/* ---- home screen ---- */
+const home0=el(`<div id="lvbox"><button id="lvtap"><span class="lvname" id="lvn"></span><span class="xbar"><i id="lvx"></i></span><span class="xtxt" id="lvt"></span><span class="xtxt" id="lvc"></span><span class="xtxt" style="color:#ffd95a">👆 বিস্তারিত দেখুন</span></button></div>`);
+const av=$('lav');av.before(el('<div class="lvlogo">Carrom<b>Board</b></div>'));home0.prepend(av);lob.querySelector('.scene').append(home0);
+$('llevel').remove();const gemPill=lob.querySelector('.pill');
+let gems=0;
+function paintHome(){const L=level(),x=total(),a=need(L),b=need(L+1);
+ frame(av,L);$('lvn').textContent='⭐ '+label(L);$('lvx').style.width=Math.round((x-a)*100/(b-a))+'%';
+ $('lvt').textContent=me.uid?bn(x)+' / '+bn(b)+' XP':'লগইন করলে XP জমবে';gemPill.textContent='💎 '+bn(gems);
+ $('lvc').textContent='📍 '+me.country;
+ const ppic=$('ppic');if(ppic)frame(ppic,L)}
+
+/* ---- level details page ---- */
+let page;
+function closePage(){page&&page.remove();page=null}
+function open(){closePage();const L=level(),x=total(),a=need(L),b=need(L+1),s=stats()||{},pr=prof();
+ page=el(`<div id="lvpage" role="dialog" aria-label="Level Details"><div class="hd"><button aria-label="ফিরে যান">←</button><h2>Level Details</h2><button aria-label="বন্ধ করুন">✕</button></div>
+ <div class="card me"><div class="info"><div class="lvname">${label(L)}</div><span class="xbar"><i style="width:${Math.round((x-a)*100/(b-a))}%"></i></span>
+ <div>মোট XP: <b>${bn(x)}</b></div><div>পরের লেভেল: <b>${bn(L+1)}</b></div><div>আর দরকার: <b>${bn(b-x)}</b> XP</div><div class="bdg"></div></div></div>
+ <div class="card"><h3>আপনার হিসাব</h3><div class="g"><div><b>${bn(s.matches||0)}</b>মোট খেলা</div><div><b>${bn(s.wins||0)}</b>জয়</div><div><b>${bn(s.draws||0)}</b>ড্র</div><div><b>${bn(s.losses||0)}</b>হার</div></div></div>
+ <div class="card"><h3>কীভাবে লেভেল বাড়ে?</h3>জয় ১০০ XP · ড্র ৩০ XP · হার ১০ XP। মাঝপথে ছেড়ে দিলে XP নেই।</div>
+ <div class="card"><h3>Level Frames</h3><div class="frames"></div></div><div class="card list"><h3>সব লেভেল ও পুরস্কার</h3></div></div>`);
+ const me2=page.querySelector('.me');me2.prepend(pic(L,pr.photo,me.name));
+ const badges=Object.keys(BADGE).filter(k=>+k<=L);page.querySelector('.bdg').textContent=badges.length?BADGE[badges.at(-1)]:'';
+ const fr=page.querySelector('.frames');TIERS.forEach((t,i)=>{const from=i*5+1,c=document.createElement('div');c.className=L<from?'off':'';c.append(pic(from,pr.photo,me.name));
+  const n=document.createElement('div');n.textContent=(L<from?'🔒 ':'')+t[0]+' · Lv '+bn(from)+(i<5?'–'+bn(from+4):'+');c.append(n);fr.append(c)});
+ const list=page.querySelector('.list');for(let i=1;i<=Math.max(30,L+5);i++){const r=reward(i),parts=[];
+  if(r.coins)parts.push('🪙 '+bn(r.coins));if(r.gems)parts.push('💎 '+bn(r.gems));if(r.frame)parts.push('🖼️ '+r.frame+' Frame');if(r.skin)parts.push('🎯 '+r.skin);if(r.badge)parts.push(r.badge);
+  const row=el(`<div class="lrow ${i===L?'cur':i>L?'off':''}"><b>${bn(i)}</b><div>${parts.join(' · ')||'শুরু'}<small>${bn(need(i))} XP</small></div><span>${i>L?'🔒 Locked':'✓'}</span></div>`);list.append(row)}
+ for(const btn of page.querySelectorAll('.hd button'))btn.onclick=closePage;
+ document.body.append(page);trap()}
+$('lvtap').onclick=open;
+
+/* ---- level up: the claim is recorded on the server first, so a reward is given once ---- */
+let popup,claiming=false,known=1;
+function celebrate(from,to,coins){const pr=prof(),r={gems:0,list:[]};for(let i=from+1;i<=to;i++){const g=reward(i);r.gems+=g.gems;if(g.frame)r.list.push('🖼️ New Frame: '+g.frame);if(g.skin)r.list.push('🎯 '+g.skin);if(g.badge)r.list.push(g.badge)}
+ popup=el(`<div id="lvup" role="dialog" aria-label="Level Up"><div class="t">LEVEL UP!</div><div class="slot"></div><div>আপনি এখন</div><div class="n">⭐ Level ${bn(to)}</div><div class="gifts"></div><button>Awesome!</button></div>`);
+ popup.querySelector('.slot').append(pic(to,pr.photo,me.name));const gifts=popup.querySelector('.gifts');
+ for(const t of[coins?'🪙 +'+bn(coins):'',r.gems?'💎 +'+bn(r.gems):'',...r.list])if(t){const sp=document.createElement('span');sp.textContent=t;gifts.append(sp)}
+ const colors=['#ffc928','#2ff3e0','#ff5c8a','#7cf27c','#5aa8ff'];for(let i=0;i<60;i++){const c=document.createElement('i');c.className='conf';c.style.cssText=`left:${Math.random()*100}%;background:${colors[i%5]};animation-duration:${2+Math.random()*2.5}s;animation-delay:${-Math.random()*4}s`;popup.append(c)}
+ popup.querySelector('button').onclick=()=>{popup.remove();popup=null};document.body.append(popup)}
+async function claim(){const u=me.uid;if(claiming||popup||!u||!online2(u)||!C.stats)return;
+ if(!(cur==='home'||state==='over')||document.getElementById('mm'))return;
+ const L=levelOf(xpOf(C.stats));if(C.claimed&&C.claimed.u===u&&L<=C.claimed.L){return}
+ claiming=true;
+ try{const db=firebase.firestore();const got=await db.runTransaction(async tx=>{const rw=await tx.get(ref('rewards',u)),have=rw.exists?rw.data().level:1;
+   if(L<=have)return{have,now:have};tx.set(ref('rewards',u),{level:L,at:TS()});return{have,now:L}});
+  C.claimed={u,L:got.now};if(me.uid!==u)return;gems=gemsUpTo(got.now);
+  if(got.now>got.have){let coins=0;for(let i=got.have+1;i<=got.now;i++)coins+=reward(i).coins;me.coins+=coins;save();home();celebrate(got.have,got.now,coins)}
+ }catch(e){C.claimed={u,L};setTimeout(()=>{if(C.claimed&&C.claimed.u===u)C.claimed=null},30000)}finally{claiming=false}}
+function tick(){if(me.uid&&C.stats){const pr=prof();if(JSON.stringify(pr.st)!==JSON.stringify(C.stats)){pr.st=C.stats;saveProfiles()}}
+ if(!me.uid){gems=0;C.claimed=null}
+ /* a level striker is only usable while the level is reached */
+ const k=STRIKERS[me.striker];if(k&&k.lv&&level()<k.lv&&(!me.uid||C.stats)){me.striker=0;save()}
+ const L=level();if(L!==known){known=L;home()}
+ if(cur==='home')paintHome();claim()}
+setInterval(tick,1000);
+return{level,levelOf,xpOf,need,label,frame,pic,tier,paintHome,open,close:closePage,tick}})();
+LV.paintHome();home();
 
 /* ---- Quick Match search screen (display only; matching is done by N) ---- */
 const MM=(function(){
@@ -738,7 +885,7 @@ const css=document.createElement('style');css.textContent=`
 #mm .glass{background:linear-gradient(160deg,#1fd8c41f,#ffffff08);border:1.5px solid #2ff3e0aa;border-radius:18px;box-shadow:0 0 18px #2ff3e044,inset 0 0 22px #2ff3e01f}
 #mm .self{width:38%;min-width:0;padding:16px 6px;display:flex;flex-direction:column;align-items:center;gap:6px;justify-content:center}
 #mm .face{border-radius:50%;background:#12695f center/cover;display:grid;place-items:center;font:700 34px "Baloo Da 2",sans-serif;position:relative;flex:none}
-#mm .self .face{width:100px;height:100px;border:3px solid #2ff3e0;box-shadow:0 0 22px #2ff3e088}
+#mm .self .fw{--fs:108px}#mm .hit .fw{--fs:104px}
 #mm .self .flag{position:absolute;right:-6px;bottom:-2px;font-size:28px;line-height:1}
 #mm .nm2{font:700 18px/1.3 "Baloo Da 2",sans-serif;overflow-wrap:anywhere;max-width:100%}
 #mm .rank{color:#ffd24a;font-weight:600}
@@ -753,7 +900,7 @@ const css=document.createElement('style');css.textContent=`
 #mm .ring{position:absolute;left:50%;top:50%;width:92px;height:92px;margin:-46px;border-radius:50%;border:5px solid #2ff3e022;border-top-color:#2ff3e0;border-right-color:#2ff3e0;filter:drop-shadow(0 0 8px #2ff3e0);animation:mmspin .9s linear infinite}
 #mm .shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(#04100fdd,transparent 25%,transparent 75%,#04100fdd)}
 #mm .hit{position:absolute;left:6px;right:6px;top:50%;transform:translateY(-50%);border:2px solid #ffc928;border-radius:18px;background:#08201df2;box-shadow:0 0 28px #ffc928aa,0 0 60px #2ff3e055;padding:12px 6px;display:flex;flex-direction:column;align-items:center;gap:4px;animation:mmpop .4s cubic-bezier(.2,1.6,.4,1)}
-#mm .hit .face{width:76px;height:76px;border:3px solid #ffc928;box-shadow:0 0 18px #ffc928}
+
 #mm .found{background:#ffc928;color:#201500;border-radius:12px;padding:3px 14px;font:italic 800 17px/1.5 "Baloo Da 2",sans-serif;margin-top:4px}
 #mm .time{font-variant-numeric:tabular-nums;color:#7ff5e8;font-size:14px}
 #mm .foot{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -769,7 +916,7 @@ const div=(c,t)=>{const d=document.createElement('div');d.className=c;if(t!==und
 const flagOf=c=>{const i=[...$('country').options].findIndex(o=>o.value===c);return FLAGS[i<0?FLAGS.length-1:i]};
 const face=(name,photo)=>{const f=div('face user');if(photo)f.style.backgroundImage=`url(${photo})`;else f.textContent=Array.from(name||'?')[0];return f};
 /* rank comes from the real online win count */
-const rank=()=>{const w=C.stats?C.stats.wins:0;return w>=50?'ওস্তাদ':w>=10?'অভিজ্ঞ':'নতুন খেলোয়াড়'};
+
 function ghost(i){const r=div('row2');r.append(div('ghost'),div('bar'),div('f',flags[i%flags.length]));return r}
 function spin(now){const dt=Math.min(.05,(now-prev)/1000);prev=now;if(mode==='search'){y=(y+speed*dt)%(COUNT*H);box.strip.style.transform=`translateY(${-y}px)`;raf=requestAnimationFrame(spin)}}
 function close(){mode='';cancelAnimationFrame(raf);clearInterval(timer);obs&&obs.disconnect();box&&box.el.remove();box=null;N.revealing=false}
@@ -779,8 +926,8 @@ function open(){close();const el=div('');el.id='mm';el.setAttribute('role','dial
  <div class="mid"><div class="self glass"></div><div class="reel glass fast" aria-hidden="true"><div class="strip"></div><div class="shade"></div><div class="ring"></div></div></div>
  <div class="time">⏱ <span></span></div>
  <div class="foot"><div class="chip" style="background:#f4ead2"></div><button class="cancel">✕ বাতিল করুন</button><div class="chip" style="background:#d0313f"></div></div>`;
- const self=el.querySelector('.self'),pr=prof(),f=face(me.name,pr.photo);f.append(div('flag',flagOf(me.country)));
- self.append(f,div('nm2 user',me.name),div('rank','👑 '+rank()),div('ctry','📍 '+me.country));
+ const self=el.querySelector('.self'),pr=prof();
+ self.append(LV.pic(LV.level(),pr.photo,me.name),div('nm2 user',me.name),div('rank',LV.label(LV.level())),div('ctry',flagOf(me.country)+' '+me.country));
  const strip=el.querySelector('.strip');for(let i=0;i<COUNT*2+8;i++)strip.append(ghost(i%COUNT));
  el.querySelector('.cancel').onclick=()=>{el.querySelector('.cancel').disabled=true;mode='';N.leave()};
  document.body.append(el);box={el,strip,reel:el.querySelector('.reel'),sub:el.querySelector('.sub'),time:el.querySelector('.time span'),cancel:el.querySelector('.cancel')};
@@ -794,20 +941,23 @@ function found(name,country,photo){if(!box||mode!=='search')return;mode='found';
  const slow=now=>{if(box!==b)return;const k=dur?Math.min(1,(now-start)/dur):1,e=1-Math.pow(1-k,3);b.strip.style.transform=`translateY(${-(from+(to-from)*e)}px)`;
   if(k>.45)b.reel.classList.remove('fast');
   if(k<1)return requestAnimationFrame(slow);
-  b.reel.querySelector('.ring').remove();const card=div('hit');card.append(face(name,photo),div('nm2 user',name),div('',flagOf(country)+' '+(country||'')),div('found','ম্যাচ পাওয়া গেছে!'));b.reel.append(card);
+  b.reel.querySelector('.ring').remove();const card=div('hit');const other=N.info[online==='guest'?0:1];card.append(LV.pic(other&&other.level||1,photo,name),div('lvtag',LV.label(other&&other.level||1)),div('nm2 user',name),div('',flagOf(country)+' '+(country||'')),div('found','ম্যাচ পাওয়া গেছে!'));b.reel.append(card);
   b.el.querySelector('h2').textContent='MATCH FOUND';
   setTimeout(()=>{if(box===b)close()},1800)};
  requestAnimationFrame(slow)}
-return{open,found,close}})();
+function level(L){const c=box&&box.reel.querySelector('.hit');if(!c)return;LV.frame(c.querySelector('.face'),L);c.querySelector('.lvtag').textContent=LV.label(L)}
+return{open,found,close,level}})();
 
 /* ---- match safety (turn clock, reconnect, forfeit) and Quick Match 1v1 ---- */
 var N={started:false,done:false,lost:0,tried:0,seenAt:0,secret:'',host:'',quick:false,waiting:false,joining:false,busy:false,left:false,polled:0,beat:0,info:[null,null]};
 const JPG=/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/,mySide=()=>online==='guest'?1:0;
 N.random=()=>Array.from(crypto.getRandomValues(new Uint8Array(12)),n=>(n%36).toString(36)).join('');
-N.me=()=>{const p=prof();return{name:names[mySide()],country:String(me.country||''),photo:p.photo&&p.photo.length<=150000?p.photo:''}};
-N.peerInfo=(i,m)=>{N.info[i]={country:String(m.country||'').slice(0,40),photo:typeof m.photo==='string'&&m.photo.length<=150000&&JPG.test(m.photo)?m.photo:''}};
+N.me=()=>{const p=prof();return{uid:me.uid||'',xp:LV.xpOf(me.uid?C.stats:null),name:names[mySide()],country:String(me.country||''),photo:p.photo&&p.photo.length<=150000?p.photo:''}};
+N.peerInfo=(i,m)=>{const info=N.info[i]={level:LV.levelOf(Number(m.xp)||0),country:String(m.country||'').slice(0,40),photo:typeof m.photo==='string'&&m.photo.length<=150000&&JPG.test(m.photo)?m.photo:''};
+ /* prefer the record on the server over what the other phone says */
+ if(i!==mySide()&&/^[A-Za-z0-9_-]{1,128}$/.test(m.uid||'')&&me.uid&&window.firebase&&firebase.firestore)ref('stats',m.uid).get().then(s=>{if(s.exists&&N.info[i]===info){info.level=LV.levelOf(LV.xpOf(s.data()));hud();MM.level(info.level)}}).catch(()=>{})};
 N.begin=other=>{N.started=true;N.done=false;N.lost=0;N.waiting=false;N.seenAt=Date.now();N.peerInfo(1-other,N.me());hud();
- if(N.quick){$('new').textContent='← হোম';if(me.uid)try{localStorage.setItem(OPEN,me.uid)}catch(e){}}
+ if(N.quick)$('new').textContent='← হোম';if(me.uid)try{localStorage.setItem(OPEN,me.uid)}catch(e){}N.over=false;
  const c=N.info[other]&&N.info[other].country;if(N.quick)MM.found(name(other),c,N.info[other]&&N.info[other].photo);status('ম্যাচ শুরু! প্রতিপক্ষ: '+name(other)+(c?' ('+c+')':''))};
 N.seen=()=>{N.seenAt=Date.now();if(N.lost){N.lost=0;status('সংযোগ ফিরে এসেছে।');if(online==='host')sync(true)}};
 N.wire=c=>{c.on('data',m=>{if(conn===c)onData(m)});c.on('close',()=>N.closed(c))};
@@ -825,7 +975,7 @@ N.incoming=c=>{c.on('open',()=>{const md=c.metadata||{};
 
 /* the result of a match that ends because one side is gone */
 N.end=(iWin,why)=>{if(N.done)return;MM.close();N.done=true;N.lost=0;drag=null;state='over';winner=iWin?mySide():1-mySide();wins[winner]++;
- if(N.quick)result(iWin?'w':'l');
+ result(iWin?'w':'q');
  const c=conn;conn=null;if(c)setTimeout(()=>c.close(),300);micOff();N.started=!!N.quick||online==='guest';
  $('pos').disabled=true;hud();$('msg').textContent=why;toast(why)};
 N.bye=()=>{MM.close();if(N.started&&!N.done&&state!=='over')N.end(true,'প্রতিপক্ষ খেলা ছেড়ে দিয়েছে। আপনি জিতেছেন!');
@@ -889,7 +1039,8 @@ setInterval(()=>{const now=Date.now(),gap=now-tickAt;tickAt=now;
   if(N.waiting&&now-N.beat>20000){N.beat=now;queue().doc(me.uid).set({peer:peer.id,t:TS()}).catch(()=>{})}
   if(N.waiting&&now-N.polled>7000)N.search()}
  if(!N.started||N.done||N.left)return;
- if(state==='over'){if(N.quick&&winner!==null)result(winner===mySide()?'w':'l');N.lost=0;return}
+ if(state==='over'){N.over=true;if(winner!==null)result(winner===mySide()?'w':'l');N.lost=0;return}
+ if(N.over){N.over=false;if(me.uid)try{localStorage.setItem(OPEN,me.uid)}catch(e){}}
  /* this phone itself was asleep for more than 2 minutes */
  if(gap>120000)return N.end(false,'আপনার সংযোগ ফেরেনি। আপনি হেরে গেছেন।');
  if(!N.lost&&(!conn||!conn.open||now-N.seenAt>10000))N.lost=now;
@@ -908,7 +1059,7 @@ $('lang').value=lang;
 $('lang').onchange=e=>{try{localStorage.setItem('uthan-lang',e.target.value)}catch(x){}location.reload()};
 if(lang!=='bn'){
  const T={"Version": ["संस्करण", "ورژن", "الإصدار", "Versión", "Versi"], "Settings": ["सेटिंग्स", "ترتیبات", "الإعدادات", "Ajustes", "Pengaturan"], "Log in with Gmail": ["Gmail से लॉगिन", "Gmail سے لاگ ان", "تسجيل الدخول عبر Gmail", "Entrar con Gmail", "Masuk dengan Gmail"], "Log in with Facebook": ["Facebook से लॉगिन", "Facebook سے لاگ ان", "تسجيل الدخول عبر Facebook", "Entrar con Facebook", "Masuk dengan Facebook"], "Log out": ["लॉगआउट", "لاگ آؤٹ", "تسجيل الخروج", "Cerrar sesión", "Keluar"], "Login arrives in the next stage. You are playing as a guest.": ["लॉगिन अगले चरण में आएगा। आप मेहमान के रूप में खेल रहे हैं।", "لاگ ان اگلے مرحلے میں آئے گا۔ آپ مہمان کے طور پر کھیل رہے ہیں۔", "تسجيل الدخول في المرحلة القادمة. أنت تلعب كضيف.", "El inicio de sesión llegará pronto. Juegas como invitado.", "Login hadir di tahap berikutnya. Anda bermain sebagai tamu."], "Profile name": ["प्रोफ़ाइल नाम", "پروفائل کا نام", "اسم الملف الشخصي", "Nombre de perfil", "Nama profil"], "Country": ["देश", "ملک", "البلد", "País", "Negara"], "Guest profile: data stays on this phone only.": ["मेहमान प्रोफ़ाइल: डेटा सिर्फ़ इस फ़ोन में रहता है।", "مہمان پروفائل: ڈیٹا صرف اس فون میں رہتا ہے۔", "ملف ضيف: البيانات على هذا الهاتف فقط.", "Perfil de invitado: datos solo en este teléfono.", "Profil tamu: data hanya di ponsel ini."], "Match against computer": ["कंप्यूटर से मैच", "کمپیوٹر سے میچ", "مباراة ضد الحاسوب", "Partida contra la máquina", "Lawan komputer"], "Easy · Fee 50 · Win 100": ["आसान · फ़ीस 50 · जीत 100", "آسان · فیس 50 · جیت 100", "سهل · الرسم 50 · الفوز 100", "Fácil · Cuota 50 · Premio 100", "Mudah · Biaya 50 · Menang 100"], "Medium · Fee 100 · Win 200": ["मध्यम · फ़ीस 100 · जीत 200", "درمیانہ · فیس 100 · جیت 200", "متوسط · الرسم 100 · الفوز 200", "Medio · Cuota 100 · Premio 200", "Sedang · Biaya 100 · Menang 200"], "Hard · Fee 200 · Win 400": ["कठिन · फ़ीस 200 · जीत 400", "مشکل · فیس 200 · جیت 400", "صعب · الرسم 200 · الفوز 400", "Difícil · Cuota 200 · Premio 400", "Sulit · Biaya 200 · Menang 400"], "Play with a friend": ["दोस्त के साथ खेलें", "دوست کے ساتھ کھیلیں", "العب مع صديق", "Jugar con un amigo", "Main dengan teman"], "Two players, one phone": ["दो खिलाड़ी, एक फ़ोन", "دو کھلاڑی، ایک فون", "لاعبان على هاتف واحد", "Dos jugadores, un teléfono", "Dua pemain, satu ponsel"], "Home": ["होम", "ہوم", "الرئيسية", "Inicio", "Beranda"], "Your name": ["आपका नाम", "آپ کا نام", "اسمك", "Tu nombre", "Nama Anda"], "Create room": ["रूम बनाएँ", "روم بنائیں", "أنشئ غرفة", "Crear sala", "Buat ruang"], "Join room": ["रूम में आएँ", "روم میں آئیں", "انضم للغرفة", "Entrar a la sala", "Gabung ruang"], "Friend's room code": ["दोस्त का रूम कोड", "دوست کا روم کوڈ", "رمز غرفة الصديق", "Código de tu amigo", "Kode ruang teman"], "Create a room to play with a friend, or join with a code.": ["दोस्त के साथ खेलने के लिए रूम बनाएँ या कोड से जुड़ें।", "دوست کے ساتھ کھیلنے کے لیے روم بنائیں یا کوڈ سے شامل ہوں۔", "أنشئ غرفة للعب مع صديق أو انضم برمز.", "Crea una sala o entra con un código.", "Buat ruang atau gabung dengan kode."], "Copy invite link": ["इनवाइट लिंक कॉपी करें", "دعوتی لنک کاپی کریں", "انسخ رابط الدعوة", "Copiar enlace", "Salin tautan"], "Leave room": ["रूम छोड़ें", "روم چھوڑیں", "غادر الغرفة", "Salir de la sala", "Tinggalkan ruang"], "Type a message": ["संदेश लिखें", "پیغام لکھیں", "اكتب رسالة", "Escribe un mensaje", "Tulis pesan"], "Send": ["भेजें", "بھیجیں", "إرسال", "Enviar", "Kirim"], "Aim line: on": ["निशाना रेखा: चालू", "نشانہ لکیر: آن", "خط التصويب: يعمل", "Guía: activada", "Garis bidik: aktif"], "Aim line: off": ["निशाना रेखा: बंद", "نشانہ لکیر: آف", "خط التصويب: متوقف", "Guía: desactivada", "Garis bidik: mati"], "Sound: on": ["आवाज़: चालू", "آواز: آن", "الصوت: يعمل", "Sonido: activado", "Suara: aktif"], "Sound: off": ["आवाज़: बंद", "آواز: آف", "الصوت: متوقف", "Sonido: desactivado", "Suara: mati"], "New game": ["नया खेल", "نیا کھیل", "لعبة جديدة", "Nueva partida", "Permainan baru"], "Your turn. Pull back and release.": ["आपकी बारी। पीछे खींचकर छोड़ें।", "آپ کی باری۔ پیچھے کھینچ کر چھوڑیں۔", "دورك. اسحب للخلف ثم أفلت.", "Tu turno. Tira y suelta.", "Giliran Anda. Tarik lalu lepas."], "'s turn.": [" की बारी।", " کی باری۔", " — دوره.: tu turno.", " — gilirannya."], "Computer is thinking…": ["कंप्यूटर सोच रहा है…", "کمپیوٹر سوچ رہا ہے…", "الحاسوب يفكر…", "La máquina piensa…", "Komputer berpikir…"], "Foul! Striker pocketed.": ["फ़ाउल! स्ट्राइकर पॉकेट में।", "فاؤل! اسٹرائیکر پاکٹ میں۔", "خطأ! سقط المضرب.", "¡Falta! Cayó el tiro.", "Foul! Striker masuk."], "Queen covered!": ["रानी कवर हुई!", "ملکہ کور ہو گئی!", "تمت تغطية الملكة!", "¡Reina cubierta!", "Ratu tertutup!"], "Great shot!": ["शानदार शॉट!", "زبردست شاٹ!", "ضربة رائعة!", "¡Buen tiro!", "Pukulan bagus!"], "You won": ["आप जीत गए", "آپ جیت گئے", "لقد فزت", "Ganaste", "Anda menang"], "Points": ["अंक", "پوائنٹس", "النقاط", "Puntos", "Poin"], "Leaving counts as a loss. Tap again": ["बाहर जाने पर हार होगी। फिर दबाएँ", "باہر جانے پر ہار ہوگی۔ دوبارہ دبائیں", "الخروج خسارة. اضغط مرة أخرى", "Salir cuenta como derrota. Pulsa otra vez", "Keluar dihitung kalah. Tekan lagi"], "Striker upgrades": ["स्ट्राइकर अपग्रेड", "اسٹرائیکر اپ گریڈ", "ترقية المضرب", "Mejoras", "Peningkatan striker"], "In use": ["इस्तेमाल में", "زیرِ استعمال", "مستخدم", "En uso", "Dipakai"], "Use": ["इस्तेमाल करें", "استعمال کریں", "استخدم", "Usar", "Pakai"], "Power": ["ताक़त", "طاقت", "القوة", "Fuerza", "Tenaga"], "Blue": ["नीला", "نیلا", "أزرق", "Azul", "Biru"], "Green": ["हरा", "سبز", "أخضر", "Verde", "Hijau"], "Purple": ["बैंगनी", "جامنی", "بنفسجي", "Morado", "Ungu"], "Gold": ["सुनहरा", "سنہری", "ذهبي", "Dorado", "Emas"], "You": ["आप", "آپ", "أنت", "Tú", "Anda"], "Computer": ["कंप्यूटर", "کمپیوٹر", "الحاسوب", "Máquina", "Komputer"], "Bot": ["बॉट", "بوٹ", "روبوت", "Bot", "Bot"], "Guest": ["मेहमान", "مہمان", "ضيف", "Invitado", "Tamu"], "Friend": ["दोस्त", "دوست", "صديق", "Amigo", "Teman"], "Wins": ["जीत", "جیت", "فوز", "Victorias", "Menang"], "Losses": ["हार", "ہار", "خسارة", "Derrotas", "Kalah"], " · White": [" · सफ़ेद", " · سفید", " · أبيض", " · Blancas", " · Putih"], " · Black": [" · काला", " · سیاہ", " · أسود", " · Negras", " · Hitam"]},LI=['hi','ur','ar','es','id'].indexOf(lang);
- const P=[["আরেকজন খুঁজলেই ম্যাচ শুরু হবে।", "The match starts as soon as another player searches."],["ম্যাচ পাওয়া গেছে!", "Found a match!"],["✕ বাতিল করুন", "✕ Cancel"],["প্রতিপক্ষ খোঁজা", "Finding opponent"],["নতুন খেলোয়াড়", "Beginner"],["অভিজ্ঞ", "Skilled"],["ওস্তাদ", "Master"],["বাতিল / বের হন", "Cancel / leave"],["সময় শেষ!", "Time is up!"],["প্রতিপক্ষ খোঁজা হচ্ছে…", "Looking for an opponent…"],["প্রতিপক্ষ খেলা ছেড়ে দিয়েছে। আপনি জিতেছেন!", "Your opponent left. You win!"],["প্রতিপক্ষ ফিরে আসেনি। আপনি জিতেছেন!", "Your opponent did not return. You win!"],["আপনার সংযোগ ফেরেনি। আপনি হেরে গেছেন।", "Your connection did not return. You lost."],["সংযোগ বিচ্ছিন্ন। অপেক্ষা করছি: ", "Connection lost. Waiting: "],["সংযোগ ফিরে এসেছে।", "Connection is back."],["কুইক ম্যাচের জন্য আগে সেটিংস থেকে Google দিয়ে লগইন করুন।", "Log in with Google in Settings to use Quick Match."],["কুইক ম্যাচ চালু করা গেল না: ", "Quick Match could not start: "],["ম্যাচ শুরু! প্রতিপক্ষ: ", "Match started! Opponent: "],["পুরোনো প্রোফাইল অ্যাকাউন্টে তোলা হয়েছে।", "Your earlier profile was moved to your account."], ["পুরোনো আইডি নেওয়া যায়নি। নতুন আইডি দেওয়া হলো: ", "The old ID could not be used. Your new ID: "], ["অনলাইন প্রোফাইল আনা গেল না: ", "Could not load the online profile: "], ["অনলাইনে সেভ হয়েছে।", "Saved online."], ["অনলাইনে সেভ হয়নি: ", "Not saved online: "],["প্লেয়ার প্রোফাইল", "Player Profile"], ["প্লেয়ার আইডি", "Player ID"], ["আইডি কপি", "Copy ID"], ["কপি হয়েছে ✓", "Copied ✓"], ["আইডি:", "ID:"], ["মোট ম্যাচ", "Matches"], ["মোট জয়", "Total wins"], ["মোট হার", "Losses"], ["জয়ের হার", "Win rate"], ["র‍্যাঙ্কিং", "Ranking"], ["প্রোফাইল তথ্য", "Profile information"], ["প্লেয়ারের নাম", "Player name"], ["অ্যাকাউন্ট খোলা", "Account since"], ["ছবি বদলান", "Change photo"], ["ছবি মুছুন", "Remove photo"], ["আমার সম্পর্কে", "About me"], ["প্রোফাইল সম্পাদনা", "Edit profile"], ["সংরক্ষণ করুন", "Save"], ["জয়-হার এখন শুধু কম্পিউটার ম্যাচের হিসাব। র‍্যাঙ্কিং চালু হবে অনলাইন ডেটাবেস যোগ হলে।", "Wins and losses currently count computer matches only. Ranking arrives with an online database."], ["হোমে ফিরুন", "Back to Home"], ["ছবিটি সংরক্ষণ করা গেল না।", "Could not save the photo."], ["এই ফাইলটি ছবি হিসেবে খোলা গেল না।", "This file could not be opened as a picture."],["সার্ভারে সংযোগ হচ্ছে না। গেমের লিংক Chrome-এ খুলে আবার চেষ্টা করুন।","Cannot reach the server. Open the game link in Chrome and try again."],["গেম মোড বেছে নিন","CHOOSE GAME MODE"],["কীভাবে খেলতে চান?","Select how you want to play"],["কুইক ম্যাচ: ১ বনাম ১","Quick Match: 1 VS 1"],["কুইক ম্যাচ: ২ বনাম ২","Quick Match: 2 VS 2"],["এক ডিভাইসে: ২ বনাম ২","Local Multiplayer: 2 VS 2"],["কুইক ম্যাচ","Quick Match"],["জনপ্রিয়","POPULAR"],["সারা বিশ্বের অচেনা খেলোয়াড়ের সাথে","Play with random players worldwide"],["২ জন খেলোয়াড়","2 Players"],["৪ জন খেলোয়াড়","4 Players"],["২ বনাম ২","2 VS 2"],["রুম বানান অথবা রুমে ঢুকুন","Create Room / Join Room"],["প্র্যাকটিস মোড","Practice Mode"],["কম্পিউটারের বিপরীতে খেলুন","Play against Computer"],["এক ডিভাইসে খেলা","Local Multiplayer"],["একই ফোনে বন্ধুদের সাথে","Play with friends on one device"],["মিউজিক: চালু","Music: on"],["মিউজিক: বন্ধ","Music: off"],["প্রোফাইল","Profile"],["মেইল","Mail"],["ফ্রি কয়েন","Free coins"],["১ বনাম ১","1 vs 1"],["লাকি স্পিন","Lucky spin"],["▶ খেলুন","▶ Play"],["লেভেল","Level"],["শীঘ্রই আসছে","Coming soon"],["র‍্যাঙ্ক","Rank"],["স্ট্রাইকার","Striker"],["দোকান","Shop"],["✕ বন্ধ করুন","✕ Close"],["আজকের কয়েন নেওয়া হয়ে গেছে। কাল আবার আসুন।","Already claimed today. Come back tomorrow."],["আপনি ১০০ ফ্রি কয়েন পেলেন!","You got 100 free coins!"],["এখন গেস্ট হিসেবে খেলছেন।","You are playing as a guest."],["লগইন এখনো সেটআপ হয়নি।","Login is not set up yet."],["লগইন হচ্ছে…","Logging in…"],["লগইন আছেন: ","Logged in: "],["লগইন হলো না: ","Login failed: "],["Carrom Board", "Carrom Board"], ["ভার্সন", "Version"], ["প্রোফাইলের নাম", "Profile name"], ["দেশ", "Country"], ["গেস্ট প্রোফাইল: তথ্য শুধু এই ফোনে থাকে।", "Guest profile: data stays on this phone only."], ["কম্পিউটারের সাথে ম্যাচ", "Match against computer"], ["সহজ · ফি ৫০ · জিতলে ১০০", "Easy · Fee 50 · Win 100"], ["মাঝারি · ফি ১০০ · জিতলে ২০০", "Medium · Fee 100 · Win 200"], ["কঠিন · ফি ২০০ · জিতলে ৪০০", "Hard · Fee 200 · Win 400"], ["বন্ধুর সাথে খেলুন", "Play with a friend"], ["দুইজন, এক ফোনে", "Two players, one phone"], ["সেটিংস", "Settings"], ["Gmail দিয়ে লগইন", "Log in with Gmail"], ["লগআউট", "Log out"], ["লগইন পরের ধাপে চালু হবে। এখন গেস্ট হিসেবে খেলছেন।", "Login arrives in the next stage. You are playing as a guest."], ["Facebook দিয়ে লগইন", "Log in with Facebook"], ["হোম", "Home"], ["স্ট্রাইকার ডানে-বামে সরান", "Move the striker"], ["কম্পিউটার: সহজ", "Computer: easy"], ["কম্পিউটার: মাঝারি", "Computer: medium"], ["কম্পিউটার: কঠিন", "Computer: hard"], ["স্ট্রাইকার", "striker"], [" · সাদা", " · White"], [" · কালো", " · Black"], ["আপনার নাম", "Your name"], ["রুম বানান", "Create room"], ["বন্ধুর রুম কোড", "Friend's room code"], ["রুমে ঢুকুন", "Join room"], ["বন্ধুর সাথে খেলতে রুম বানান, অথবা কোড দিয়ে ঢুকুন।", "Create a room to play with a friend, or join with a code."], ["ইনভাইট লিংক কপি", "Copy invite link"], ["রুম ছাড়ুন", "Leave room"], ["মেসেজ লিখুন", "Type a message"], ["ইমোজি ও মেসেজ", "Emoji and messages"], ["মেসেজ", "Message"], ["পাঠান", "Send"], ["নিশানা রেখা: চালু", "Aim line: on"], ["নিশানা রেখা: বন্ধ", "Aim line: off"], ["শব্দ: চালু", "Sound: on"], ["শব্দ: বন্ধ", "Sound: off"], ["নতুন খেলা", "New game"], ["মেনু", "Menu"], ["কম্পিউটার ভাবছে…", "Computer is thinking…"], ["আপনার পালা। পেছনে টেনে ছাড়ুন।", "Your turn. Pull back and release."], ["-এর পালা।", "'s turn."], ["ফাউল! স্ট্রাইকার পকেটে।", "Foul! Striker pocketed."], ["রানি কভার হয়েছে!", "Queen covered!"], ["রানি পড়েছে, এবার কভার করুন।", "Queen pocketed, now cover it."], ["কভার হয়নি, রানি ফিরে এলো।", "Not covered, the queen is back."], ["দারুণ শট!", "Great shot!"], ["রানির আগে শেষ গুটি ফেলা যায় না।", "You can't pocket the last coin before the queen."], ["আপনি জিতেছেন", "You won"], [" জিতেছে", " won"], ["পয়েন্ট", "Points"], ["“নতুন খেলা” চাপুন।", "Tap \"New game\"."], ["স্ট্রাইকার গুটির ওপর আছে, একটু সরান।", "The striker overlaps a coin, move it a little."], [" রুমে এসেছে।", " joined the room."], ["বন্ধু চলে গেছে।", "Your friend left."], ["একই কোডে আবার ঢুকতে পারবে।", "They can rejoin with the same code."], ["\"রুম ছাড়ুন\" চেপে আবার ঢুকুন।", "Tap \"Leave room\" and join again."], ["অনলাইন অংশ লোড হচ্ছে…", "Loading online play…"], ["অনলাইন অংশ লোড হলো না (ভার্সন ২)। Wi-Fi বা অন্য নেট দিয়ে চেষ্টা করুন।", "Online play did not load. Try Wi-Fi or another network."], ["৬ অক্ষরের রুম কোড লিখুন।", "Enter the 6-letter room code."], ["সংযোগ হচ্ছে…", "Connecting…"], [" — বন্ধুকে পাঠান। অপেক্ষা করছি…", " — send it to your friend. Waiting…"], ["রুমে ঢুকেছেন।", "You joined the room."], ["বন্ধুর কথা শুনতে স্ক্রিনে একবার চাপ দিন।", "Tap the screen once to hear your friend."], ["এই কোডের রুম পাওয়া যায়নি।", "No room with this code."], ["সংযোগে সমস্যা", "Connection problem"], ["রুম ছেড়ে আবার চেষ্টা করুন।", "Leave the room and try again."], ["আগে বন্ধু রুমে আসুক।", "Wait for your friend to join."], ["মাইক চালু হয়নি। ব্রাউজারে মাইকের অনুমতি দিন।", "Mic did not start. Allow microphone access in the browser."], ["লিংক কপি হয়েছে।", "Link copied."], ["রুম কোড", "Room code"], ["কয়েন কম। সহজ ম্যাচের জন্যও কম পড়লে ২০০ ফ্রি কয়েন পাবেন।", "Not enough coins. If you can't afford an easy match, you get 200 free coins."], ["বের হলে হেরে যাবেন। আবার চাপুন", "Leaving counts as a loss. Tap again"], ["স্ট্রাইকার আপগ্রেড", "Striker upgrades"], ["ব্যবহার হচ্ছে", "In use"], ["ব্যবহার করুন", "Use"], ["জোর", "Power"], ["নীল", "Blue"], ["সবুজ", "Green"], ["বেগুনি", "Purple"], ["সোনালি", "Gold"], ["বাংলাদেশ", "Bangladesh"], ["ভারত", "India"], ["পাকিস্তান", "Pakistan"], ["নেপাল", "Nepal"], ["শ্রীলঙ্কা", "Sri Lanka"], ["সৌদি আরব", "Saudi Arabia"], ["সংযুক্ত আরব আমিরাত", "United Arab Emirates"], ["কাতার", "Qatar"], ["মালয়েশিয়া", "Malaysia"], ["সিঙ্গাপুর", "Singapore"], ["ইতালি", "Italy"], ["যুক্তরাজ্য", "United Kingdom"], ["যুক্তরাষ্ট্র", "United States"], ["কানাডা", "Canada"], ["অন্যান্য", "Other"], ["কম্পিউটার", "Computer"], ["খেলোয়াড় ২ (কালো)", "Player 2 (black)"], ["খেলোয়াড় ১ (সাদা)", "Player 1 (white)"], ["আপনি", "You"], ["হোস্ট", "Host"], ["বন্ধু", "Friend"], ["গেস্ট", "Guest"], ["বাকি", "Left"], ["জয়", "Wins"], ["হার", "Losses"], ["বট", "Bot"], ["খেলার নিয়ম", "Game rules"], ["বোর্ডের যেকোনো জায়গায় আঙুল রেখে শটের উল্টো দিকে টানুন, তারপর ছেড়ে দিন। যত বেশি টানবেন, তত জোরে শট হবে।", "Touch anywhere on the board, drag away from your shot, then release. The longer the drag, the harder the shot."], ["প্রথম খেলোয়াড়ের গুটি সাদা, দ্বিতীয়জনের কালো। নিজের গুটি পকেটে গেলে আবার খেলবেন।", "The first player has white, the second black. Pocket your own coin to shoot again."], ["লাল রানি ফেললে একই শটে বা পরের শটে নিজের একটি গুটি ফেলে কভার করতে হবে, না হলে রানি ফিরে আসবে।", "After pocketing the red queen, cover it with your own coin in the same or next shot, or it returns."], ["স্ট্রাইকার পকেটে গেলে ফাউল: আপনার একটি গুটি বোর্ডে ফিরবে।", "Pocketing the striker is a foul: one of your coins returns."], ["রানি কভার হওয়ার আগে কারও শেষ গুটি ফেলা যাবে না। যার সব গুটি আগে শেষ হবে, সে জিতবে।", "No last coin may be pocketed before the queen is covered. First to clear their coins wins."]].map(([a,b])=>[a.normalize('NFC'),(T[b]||[])[LI]||b]).sort((x,y)=>y[0].length-x[0].length);
+ const P=[["বিস্তারিত দেখুন", "Tap for details"],["লগইন করলে XP জমবে", "Log in to earn XP"],["আপনার হিসাব", "Your stats"],["কীভাবে লেভেল বাড়ে?", "How to level up?"],["জয় ১০০ XP · ড্র ৩০ XP · হার ১০ XP। মাঝপথে ছেড়ে দিলে XP নেই।", "Win 100 XP · Draw 30 XP · Loss 10 XP. No XP if you quit midway."],["সব লেভেল ও পুরস্কার", "All levels and rewards"],["মোট XP: ", "Total XP: "],["পরের লেভেল: ", "Next level: "],["আর দরকার: ", "Still needed: "],["মোট খেলা", "Games"],["ড্র", "Draws"],["আপনি এখন", "You are now"],["লেভেল ", "Level "],["পান্না স্ট্রাইকার", "Emerald striker"],["রুবি স্ট্রাইকার", "Ruby striker"],["ব্রোঞ্জ ব্যাজ", "Bronze badge"],["সিলভার ব্যাজ", "Silver badge"],["গোল্ড ব্যাজ", "Gold badge"],["ডায়মন্ড ব্যাজ", "Diamond badge"],["চ্যাম্পিয়ন ব্যাজ", "Champion badge"],["লগইন অবস্থায় কম্পিউটার ও অনলাইন ম্যাচের জয়-হার গোনা হয়। র‍্যাঙ্কিং শীঘ্রই আসছে।", "While logged in, computer and online results are counted. Ranking is coming soon."],["আরেকজন খুঁজলেই ম্যাচ শুরু হবে।", "The match starts as soon as another player searches."],["ম্যাচ পাওয়া গেছে!", "Found a match!"],["✕ বাতিল করুন", "✕ Cancel"],["প্রতিপক্ষ খোঁজা", "Finding opponent"],["নতুন খেলোয়াড়", "Beginner"],["অভিজ্ঞ", "Skilled"],["ওস্তাদ", "Master"],["বাতিল / বের হন", "Cancel / leave"],["সময় শেষ!", "Time is up!"],["প্রতিপক্ষ খোঁজা হচ্ছে…", "Looking for an opponent…"],["প্রতিপক্ষ খেলা ছেড়ে দিয়েছে। আপনি জিতেছেন!", "Your opponent left. You win!"],["প্রতিপক্ষ ফিরে আসেনি। আপনি জিতেছেন!", "Your opponent did not return. You win!"],["আপনার সংযোগ ফেরেনি। আপনি হেরে গেছেন।", "Your connection did not return. You lost."],["সংযোগ বিচ্ছিন্ন। অপেক্ষা করছি: ", "Connection lost. Waiting: "],["সংযোগ ফিরে এসেছে।", "Connection is back."],["কুইক ম্যাচের জন্য আগে সেটিংস থেকে Google দিয়ে লগইন করুন।", "Log in with Google in Settings to use Quick Match."],["কুইক ম্যাচ চালু করা গেল না: ", "Quick Match could not start: "],["ম্যাচ শুরু! প্রতিপক্ষ: ", "Match started! Opponent: "],["পুরোনো প্রোফাইল অ্যাকাউন্টে তোলা হয়েছে।", "Your earlier profile was moved to your account."], ["পুরোনো আইডি নেওয়া যায়নি। নতুন আইডি দেওয়া হলো: ", "The old ID could not be used. Your new ID: "], ["অনলাইন প্রোফাইল আনা গেল না: ", "Could not load the online profile: "], ["অনলাইনে সেভ হয়েছে।", "Saved online."], ["অনলাইনে সেভ হয়নি: ", "Not saved online: "],["প্লেয়ার প্রোফাইল", "Player Profile"], ["প্লেয়ার আইডি", "Player ID"], ["আইডি কপি", "Copy ID"], ["কপি হয়েছে ✓", "Copied ✓"], ["আইডি:", "ID:"], ["মোট ম্যাচ", "Matches"], ["মোট জয়", "Total wins"], ["মোট হার", "Losses"], ["জয়ের হার", "Win rate"], ["র‍্যাঙ্কিং", "Ranking"], ["প্রোফাইল তথ্য", "Profile information"], ["প্লেয়ারের নাম", "Player name"], ["অ্যাকাউন্ট খোলা", "Account since"], ["ছবি বদলান", "Change photo"], ["ছবি মুছুন", "Remove photo"], ["আমার সম্পর্কে", "About me"], ["প্রোফাইল সম্পাদনা", "Edit profile"], ["সংরক্ষণ করুন", "Save"], ["লগইন অবস্থায় কম্পিউটার ও অনলাইন ম্যাচের জয়-হার গোনা হয়। র‍্যাঙ্কিং শীঘ্রই আসছে।", "Wins and losses currently count computer matches only. Ranking arrives with an online database."], ["হোমে ফিরুন", "Back to Home"], ["ছবিটি সংরক্ষণ করা গেল না।", "Could not save the photo."], ["এই ফাইলটি ছবি হিসেবে খোলা গেল না।", "This file could not be opened as a picture."],["সার্ভারে সংযোগ হচ্ছে না। গেমের লিংক Chrome-এ খুলে আবার চেষ্টা করুন।","Cannot reach the server. Open the game link in Chrome and try again."],["গেম মোড বেছে নিন","CHOOSE GAME MODE"],["কীভাবে খেলতে চান?","Select how you want to play"],["কুইক ম্যাচ: ১ বনাম ১","Quick Match: 1 VS 1"],["কুইক ম্যাচ: ২ বনাম ২","Quick Match: 2 VS 2"],["এক ডিভাইসে: ২ বনাম ২","Local Multiplayer: 2 VS 2"],["কুইক ম্যাচ","Quick Match"],["জনপ্রিয়","POPULAR"],["সারা বিশ্বের অচেনা খেলোয়াড়ের সাথে","Play with random players worldwide"],["২ জন খেলোয়াড়","2 Players"],["৪ জন খেলোয়াড়","4 Players"],["২ বনাম ২","2 VS 2"],["রুম বানান অথবা রুমে ঢুকুন","Create Room / Join Room"],["প্র্যাকটিস মোড","Practice Mode"],["কম্পিউটারের বিপরীতে খেলুন","Play against Computer"],["এক ডিভাইসে খেলা","Local Multiplayer"],["একই ফোনে বন্ধুদের সাথে","Play with friends on one device"],["মিউজিক: চালু","Music: on"],["মিউজিক: বন্ধ","Music: off"],["প্রোফাইল","Profile"],["মেইল","Mail"],["ফ্রি কয়েন","Free coins"],["১ বনাম ১","1 vs 1"],["লাকি স্পিন","Lucky spin"],["▶ খেলুন","▶ Play"],["লেভেল","Level"],["শীঘ্রই আসছে","Coming soon"],["র‍্যাঙ্ক","Rank"],["স্ট্রাইকার","Striker"],["দোকান","Shop"],["✕ বন্ধ করুন","✕ Close"],["আজকের কয়েন নেওয়া হয়ে গেছে। কাল আবার আসুন।","Already claimed today. Come back tomorrow."],["আপনি ১০০ ফ্রি কয়েন পেলেন!","You got 100 free coins!"],["এখন গেস্ট হিসেবে খেলছেন।","You are playing as a guest."],["লগইন এখনো সেটআপ হয়নি।","Login is not set up yet."],["লগইন হচ্ছে…","Logging in…"],["লগইন আছেন: ","Logged in: "],["লগইন হলো না: ","Login failed: "],["Carrom Board", "Carrom Board"], ["ভার্সন", "Version"], ["প্রোফাইলের নাম", "Profile name"], ["দেশ", "Country"], ["গেস্ট প্রোফাইল: তথ্য শুধু এই ফোনে থাকে।", "Guest profile: data stays on this phone only."], ["কম্পিউটারের সাথে ম্যাচ", "Match against computer"], ["সহজ · ফি ৫০ · জিতলে ১০০", "Easy · Fee 50 · Win 100"], ["মাঝারি · ফি ১০০ · জিতলে ২০০", "Medium · Fee 100 · Win 200"], ["কঠিন · ফি ২০০ · জিতলে ৪০০", "Hard · Fee 200 · Win 400"], ["বন্ধুর সাথে খেলুন", "Play with a friend"], ["দুইজন, এক ফোনে", "Two players, one phone"], ["সেটিংস", "Settings"], ["Gmail দিয়ে লগইন", "Log in with Gmail"], ["লগআউট", "Log out"], ["লগইন পরের ধাপে চালু হবে। এখন গেস্ট হিসেবে খেলছেন।", "Login arrives in the next stage. You are playing as a guest."], ["Facebook দিয়ে লগইন", "Log in with Facebook"], ["হোম", "Home"], ["স্ট্রাইকার ডানে-বামে সরান", "Move the striker"], ["কম্পিউটার: সহজ", "Computer: easy"], ["কম্পিউটার: মাঝারি", "Computer: medium"], ["কম্পিউটার: কঠিন", "Computer: hard"], ["স্ট্রাইকার", "striker"], [" · সাদা", " · White"], [" · কালো", " · Black"], ["আপনার নাম", "Your name"], ["রুম বানান", "Create room"], ["বন্ধুর রুম কোড", "Friend's room code"], ["রুমে ঢুকুন", "Join room"], ["বন্ধুর সাথে খেলতে রুম বানান, অথবা কোড দিয়ে ঢুকুন।", "Create a room to play with a friend, or join with a code."], ["ইনভাইট লিংক কপি", "Copy invite link"], ["রুম ছাড়ুন", "Leave room"], ["মেসেজ লিখুন", "Type a message"], ["ইমোজি ও মেসেজ", "Emoji and messages"], ["মেসেজ", "Message"], ["পাঠান", "Send"], ["নিশানা রেখা: চালু", "Aim line: on"], ["নিশানা রেখা: বন্ধ", "Aim line: off"], ["শব্দ: চালু", "Sound: on"], ["শব্দ: বন্ধ", "Sound: off"], ["নতুন খেলা", "New game"], ["মেনু", "Menu"], ["কম্পিউটার ভাবছে…", "Computer is thinking…"], ["আপনার পালা। পেছনে টেনে ছাড়ুন।", "Your turn. Pull back and release."], ["-এর পালা।", "'s turn."], ["ফাউল! স্ট্রাইকার পকেটে।", "Foul! Striker pocketed."], ["রানি কভার হয়েছে!", "Queen covered!"], ["রানি পড়েছে, এবার কভার করুন।", "Queen pocketed, now cover it."], ["কভার হয়নি, রানি ফিরে এলো।", "Not covered, the queen is back."], ["দারুণ শট!", "Great shot!"], ["রানির আগে শেষ গুটি ফেলা যায় না।", "You can't pocket the last coin before the queen."], ["আপনি জিতেছেন", "You won"], [" জিতেছে", " won"], ["পয়েন্ট", "Points"], ["“নতুন খেলা” চাপুন।", "Tap \"New game\"."], ["স্ট্রাইকার গুটির ওপর আছে, একটু সরান।", "The striker overlaps a coin, move it a little."], [" রুমে এসেছে।", " joined the room."], ["বন্ধু চলে গেছে।", "Your friend left."], ["একই কোডে আবার ঢুকতে পারবে।", "They can rejoin with the same code."], ["\"রুম ছাড়ুন\" চেপে আবার ঢুকুন।", "Tap \"Leave room\" and join again."], ["অনলাইন অংশ লোড হচ্ছে…", "Loading online play…"], ["অনলাইন অংশ লোড হলো না (ভার্সন ২)। Wi-Fi বা অন্য নেট দিয়ে চেষ্টা করুন।", "Online play did not load. Try Wi-Fi or another network."], ["৬ অক্ষরের রুম কোড লিখুন।", "Enter the 6-letter room code."], ["সংযোগ হচ্ছে…", "Connecting…"], [" — বন্ধুকে পাঠান। অপেক্ষা করছি…", " — send it to your friend. Waiting…"], ["রুমে ঢুকেছেন।", "You joined the room."], ["বন্ধুর কথা শুনতে স্ক্রিনে একবার চাপ দিন।", "Tap the screen once to hear your friend."], ["এই কোডের রুম পাওয়া যায়নি।", "No room with this code."], ["সংযোগে সমস্যা", "Connection problem"], ["রুম ছেড়ে আবার চেষ্টা করুন।", "Leave the room and try again."], ["আগে বন্ধু রুমে আসুক।", "Wait for your friend to join."], ["মাইক চালু হয়নি। ব্রাউজারে মাইকের অনুমতি দিন।", "Mic did not start. Allow microphone access in the browser."], ["লিংক কপি হয়েছে।", "Link copied."], ["রুম কোড", "Room code"], ["কয়েন কম। সহজ ম্যাচের জন্যও কম পড়লে ২০০ ফ্রি কয়েন পাবেন।", "Not enough coins. If you can't afford an easy match, you get 200 free coins."], ["বের হলে হেরে যাবেন। আবার চাপুন", "Leaving counts as a loss. Tap again"], ["স্ট্রাইকার আপগ্রেড", "Striker upgrades"], ["ব্যবহার হচ্ছে", "In use"], ["ব্যবহার করুন", "Use"], ["জোর", "Power"], ["নীল", "Blue"], ["সবুজ", "Green"], ["বেগুনি", "Purple"], ["সোনালি", "Gold"], ["বাংলাদেশ", "Bangladesh"], ["ভারত", "India"], ["পাকিস্তান", "Pakistan"], ["নেপাল", "Nepal"], ["শ্রীলঙ্কা", "Sri Lanka"], ["সৌদি আরব", "Saudi Arabia"], ["সংযুক্ত আরব আমিরাত", "United Arab Emirates"], ["কাতার", "Qatar"], ["মালয়েশিয়া", "Malaysia"], ["সিঙ্গাপুর", "Singapore"], ["ইতালি", "Italy"], ["যুক্তরাজ্য", "United Kingdom"], ["যুক্তরাষ্ট্র", "United States"], ["কানাডা", "Canada"], ["অন্যান্য", "Other"], ["কম্পিউটার", "Computer"], ["খেলোয়াড় ২ (কালো)", "Player 2 (black)"], ["খেলোয়াড় ১ (সাদা)", "Player 1 (white)"], ["আপনি", "You"], ["হোস্ট", "Host"], ["বন্ধু", "Friend"], ["গেস্ট", "Guest"], ["বাকি", "Left"], ["জয়", "Wins"], ["হার", "Losses"], ["বট", "Bot"], ["খেলার নিয়ম", "Game rules"], ["বোর্ডের যেকোনো জায়গায় আঙুল রেখে শটের উল্টো দিকে টানুন, তারপর ছেড়ে দিন। যত বেশি টানবেন, তত জোরে শট হবে।", "Touch anywhere on the board, drag away from your shot, then release. The longer the drag, the harder the shot."], ["প্রথম খেলোয়াড়ের গুটি সাদা, দ্বিতীয়জনের কালো। নিজের গুটি পকেটে গেলে আবার খেলবেন।", "The first player has white, the second black. Pocket your own coin to shoot again."], ["লাল রানি ফেললে একই শটে বা পরের শটে নিজের একটি গুটি ফেলে কভার করতে হবে, না হলে রানি ফিরে আসবে।", "After pocketing the red queen, cover it with your own coin in the same or next shot, or it returns."], ["স্ট্রাইকার পকেটে গেলে ফাউল: আপনার একটি গুটি বোর্ডে ফিরবে।", "Pocketing the striker is a foul: one of your coins returns."], ["রানি কভার হওয়ার আগে কারও শেষ গুটি ফেলা যাবে না। যার সব গুটি আগে শেষ হবে, সে জিতবে।", "No last coin may be pocketed before the queen is covered. First to clear their coins wins."]].map(([a,b])=>[a.normalize('NFC'),(T[b]||[])[LI]||b]).sort((x,y)=>y[0].length-x[0].length);
  const tr=v=>{let t=v.normalize('NFC');if(!/[\u0980-\u09FF]/.test(t))return v;for(const[a,b]of P)t=t.split(a).join(b);return t.replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d)).replace(/।/g,'.')};
  /* never translate what people typed */
  const skip=el=>el&&(el.closest('.bubble,#log,.user,script,style')||(el.closest('.nm,.av')&&!(['গেস্ট','বট','বন্ধু','হোস্ট'].includes(el.textContent)||el.textContent.startsWith('খেলোয়াড়'))));
@@ -922,7 +1073,7 @@ let backTimer;
 $('topback').onclick=()=>{leaveMatch();clearTimeout(backTimer);backTimer=setTimeout(()=>$('topback').textContent='← হোম',4000)};
 const trap=()=>{if(!history.state)history.pushState({in:1},'')};
 for(const id of['home','shop'])$(id).addEventListener('click',()=>setTimeout(()=>{if(cur!=='home')trap()},0));
-addEventListener('popstate',()=>{if(cur==='home'){if(!$('veil').hidden)closePanel();if(!modes.hidden)closeModes();if(!pv.hidden)closeProfile();return}leaveMatch();if(cur!=='home')trap()});
+addEventListener('popstate',()=>{if(cur==='home'){LV.close();if(!$('veil').hidden)closePanel();if(!modes.hidden)closeModes();if(!pv.hidden)closeProfile();return}leaveMatch();if(cur!=='home')trap()});
 
 /* ---- login (Firebase). Paste the project's web config here ---- */
 const FIREBASE_CONFIG={apiKey:"AIzaSyC7haXCn9i_0SB1uoJu-y3fWrnC9lchWRk",authDomain:"carrom-board-f11a2.firebaseapp.com",projectId:"carrom-board-f11a2",storageBucket:"carrom-board-f11a2.firebasestorage.app",messagingSenderId:"407538828896",appId:"1:407538828896:web:af456d85213b6eaae3a505"};
@@ -948,70 +1099,4 @@ $('logout').onclick=()=>auth&&auth.signOut();
 if(FIREBASE_CONFIG)loadAuth().catch(()=>{});
 reset();requestAnimationFrame(loop);
 if(location.hash.length===7)friend();
-
-/* ---- premium profile: level, XP, frames (add-on) ---- */
-(()=>{
-const t=(b,e)=>lang==='bn'?b:e,N_=n=>lang==='bn'?bn(n):String(n);
-const need=l=>25*(l-1)*(l+2),lvOf=x=>{let l=1;while(x>=need(l+1))l++;return l},tier=l=>Math.min(5,Math.floor((l-1)/5));
-const FR=['Bronze','Silver','Gold','Diamond','Platinum','Legend'],TI=['Beginner','Skilled','Expert','Master','Champion','Legend'];
-const RW={5:['🪙',500,'500 Coins'],10:['💎',0,'5 Diamonds'],15:['🎯',0,'Special Striker'],20:['🏅',0,'Badge']};
-const css=document.createElement('style');css.textContent=`
-#prof{background:radial-gradient(90% 40% at 50% 0,#0d4a33,transparent),#03100c}
-#prof .pc{border:1.5px solid #e9b93f;background:linear-gradient(160deg,#0b2a22,#071812);box-shadow:0 0 14px #2ff3e033}
-#prof .phead button{border-color:#e9b93f}#prof .phead h2{color:#ffe08a}
-#pcopy{display:none!important}#pid{cursor:pointer}
-#ppic{position:relative;overflow:visible;border:6px solid var(--a);box-shadow:0 0 0 3px var(--b),0 0 var(--g) var(--a)}
-#ppic::before{content:var(--c);position:absolute;top:-24px;left:50%;transform:translateX(-50%);font-size:24px}
-.f0{--a:#c9823f;--b:#6d3c15;--g:8px;--c:''}.f1{--a:#dfe8f2;--b:#7b8a9c;--g:12px;--c:'✦'}.f2{--a:#ffd34d;--b:#9a6a00;--g:18px;--c:'👑'}
-.f3{--a:#5fe6ff;--b:#1668d8;--g:24px;--c:'💎'}.f4{--a:#c77dff;--b:#ffd34d;--g:30px;--c:'👑'}.f5{--a:#ff4d2e;--b:#ffc928;--g:38px;--c:'🔥'}
-#pen{position:absolute;right:-8px;top:-4px;width:34px;height:34px;padding:0;border-radius:50%;z-index:1}
-.picw{position:relative}
-.xbar{height:12px;border:1px solid #6b8c86;border-radius:8px;overflow:hidden;margin:6px 0}.xbar i{display:block;height:100%;background:linear-gradient(#7dff6b,#17a62a)}
-#xp{display:block;width:100%;text-align:left;margin-top:10px;color:#eafffb}#xp b{color:#ffd95a}
-.frs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;font-size:12px}
-.frs button{padding:8px 2px;color:#eafffb}.frs i{display:block;width:44px;height:44px;margin:6px auto;border-radius:50%;border:5px solid var(--a);box-shadow:0 0 var(--g) var(--a)}
-.frs .lk{filter:grayscale(1) brightness(.55)}
-#lvp,#lup{position:fixed;inset:0;z-index:5;overflow:auto;background:#03100cf5;padding:16px;color:#eafffb}
-#lvp table{width:100%;border-collapse:collapse;font-size:13px}#lvp td,#lvp th{border:1px solid #31584c;padding:6px;text-align:center}
-#lup{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center}
-#lup h1{color:#ffd95a;font-size:42px;margin:0;text-shadow:0 0 24px #ffc928}#lup[hidden],#lvp[hidden]{display:none}
-#lup s{position:absolute;top:-10px;width:8px;height:14px;animation:fall 2.4s linear infinite}@keyframes fall{to{transform:translateY(105vh) rotate(540deg)}}
-#ptoast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:9;background:#ffd95a;color:#222;padding:8px 16px;border-radius:20px}
-@media(prefers-reduced-motion:reduce){#lup s{display:none}}`;document.head.append(css);
-
-const pic=$('ppic'),w=el('<div class="picw"></div>');pic.before(w);w.append(pic);
-const pen=el('<button id="pen" type="button" aria-label="Edit">✏️</button>');w.append(pen);
-const xp=el('<button id="xp" type="button" class="user"></button>');$('pctry').after(xp);
-const dr=el('<div class="user"><i>🤝</i><b></b><span></span></div>');$('sl').parentNode.after(dr);
-const fc=el('<div class="pc user"></div>');pv.querySelector('.pc.main').after(fc);
-const lvp=el('<div id="lvp" class="user" hidden></div>'),lup=el('<div id="lup" class="user" hidden></div>');pv.append(lvp,lup);
-/* photo buttons live inside the edit form */
-$('pform').prepend($('pphoto').parentNode);
-pen.onclick=()=>{if($('pedit').disabled)return;if($('pform').hidden)$('pedit').click();$('pform').scrollIntoView({behavior:'smooth',block:'center'})};
-$('pid').onclick=()=>{const v=$('pid').value;if(v.length<3)return;const ok=()=>{const n=el('<div id="ptoast" class="user">Player ID Copied!</div>');pv.append(n);setTimeout(()=>n.remove(),1800)};
- const old=()=>{$('pid').select();if(document.execCommand('copy'))ok()};navigator.clipboard?navigator.clipboard.writeText(v).then(ok).catch(old):old()};
-
-/* XP comes from the saved win/loss record, so one match can never count twice */
-function info(){const r=me.uid?C.stats:{wins:me.win,losses:me.loss};if(!r)return null;const x=r.wins*100+r.losses*10,l=lvOf(x);return{x,l,pct:(x-need(l))*100/(need(l+1)-need(l)),left:need(l+1)-x}}
-const frames=(s,pr)=>`<div class="frs">${FR.map((n,i)=>{const open=i<=tier(s.l);return`<button type="button" class="f${i}${open?'':' lk'}" data-f="${i}" ${open?'':'disabled'}><i></i><b>${n}</b><br>Lv ${N_(i*5+1)}${i<5?'–'+N_(i*5+5):'+'}<br>${open?(pr.frame===i?t('✅ ব্যবহার হচ্ছে','✅ Equipped'):t('খোলা','Unlocked')):'🔒 '+t('লক','Locked')}</button>`}).join('')}</div>`;
-const bar=s=>`<div class="xbar"><i style="width:${s.pct}%"></i></div>`;
-const head=s=>`<b>⭐ Level ${N_(s.l)} - ${TI[tier(s.l)]}</b><br>${t('মোট','Total')} XP: ${N_(s.x)}<br>${t('পরের লেভেলে লাগবে','Needed for next level')}: ${N_(s.left)} XP${bar(s)}`;
-function draw(){const s=info(),pr=prof();dr.querySelector('b').textContent=N_(0);dr.querySelector('span').textContent=t('ড্র','Draws');
- if(!s){xp.textContent=t('XP লোড হচ্ছে…','Loading XP…');fc.innerHTML='';pic.className='pic user f0';return}
- if(!(pr.frame<=tier(s.l)))pr.frame=tier(s.l);pic.className='pic user f'+pr.frame;xp.innerHTML=head(s);
- fc.innerHTML=`<h3>${t('লেভেল ফ্রেম ও পুরস্কার','Level frames & rewards')}</h3>${frames(s,pr)}`;
- if(!lvp.hidden)details();reward(s,pr)}
-function details(){const s=info(),pr=prof();if(!s)return;const max=Math.max(30,s.l+5);
- lvp.innerHTML=`<button type="button" data-x>← ${t('ফিরুন','Back')}</button><h3>${t('লেভেলের বিবরণ','Level details')}</h3><p>${head(s)}</p>${frames(s,pr)}<br><table><tr><th>Level</th><th>XP</th><th>Frame</th><th>${t('পুরস্কার','Reward')}</th></tr>${Array.from({length:max},(_,i)=>{const l=i+1,r=RW[l];return`<tr><td>${N_(l)}${l<=s.l?' ✅':' 🔒'}</td><td>${N_(need(l))}</td><td>${FR[tier(l)]}</td><td>${r?r[0]+' '+r[2]+(r[1]?'':' ('+t('শীঘ্রই','soon')+')'):'—'}</td></tr>`}).join('')}</table>`}
-function reward(s,pr){pr.claimed=pr.claimed||[];const got=[];
- for(const l in RW)if(RW[l][1]&&s.l>=l&&!pr.claimed.includes(+l)){pr.claimed.push(+l);me.coins+=RW[l][1];got.push(RW[l][2])}
- if(got.length){save();home()}
- const up=pr.seenLv&&s.l>pr.seenLv,newF=up&&tier(s.l)>tier(pr.seenLv);if(newF)pr.frame=tier(s.l);pr.seenLv=s.l;saveProfiles();
- if(up||got.length){lup.innerHTML=Array.from({length:30},(_,i)=>`<s style="left:${i*3.4}%;background:hsl(${i*47},90%,60%);animation-delay:${i%9/4}s"></s>`).join('')+`<h1>LEVEL UP!</h1><h1>${N_(s.l)}</h1>${newF?`<b>🖼️ ${FR[tier(s.l)]} Frame</b>`:''}${got.length?`<b>🪙 ${got.join(', ')}</b>`:''}<button type="button" data-x>Continue</button>`;lup.hidden=false;if(newF)pic.className='pic user f'+pr.frame}}
-xp.onclick=()=>{if(!info())return;lvp.hidden=false;lvp.scrollTop=0;details()};
-pv.addEventListener('click',e=>{if(e.target.closest('[data-x]')){e.target.closest('#lup,#lvp').hidden=true;return}
- const f=e.target.closest('[data-f]');if(f&&!f.disabled){prof().frame=+f.dataset.f;saveProfiles();draw()}});
-const sp=showProfile;showProfile=function(){sp();draw()};
-$('lav').addEventListener('click',()=>{lvp.hidden=true});
-})();
 </script>
