@@ -948,4 +948,70 @@ $('logout').onclick=()=>auth&&auth.signOut();
 if(FIREBASE_CONFIG)loadAuth().catch(()=>{});
 reset();requestAnimationFrame(loop);
 if(location.hash.length===7)friend();
+
+/* ---- premium profile: level, XP, frames (add-on) ---- */
+(()=>{
+const t=(b,e)=>lang==='bn'?b:e,N_=n=>lang==='bn'?bn(n):String(n);
+const need=l=>25*(l-1)*(l+2),lvOf=x=>{let l=1;while(x>=need(l+1))l++;return l},tier=l=>Math.min(5,Math.floor((l-1)/5));
+const FR=['Bronze','Silver','Gold','Diamond','Platinum','Legend'],TI=['Beginner','Skilled','Expert','Master','Champion','Legend'];
+const RW={5:['🪙',500,'500 Coins'],10:['💎',0,'5 Diamonds'],15:['🎯',0,'Special Striker'],20:['🏅',0,'Badge']};
+const css=document.createElement('style');css.textContent=`
+#prof{background:radial-gradient(90% 40% at 50% 0,#0d4a33,transparent),#03100c}
+#prof .pc{border:1.5px solid #e9b93f;background:linear-gradient(160deg,#0b2a22,#071812);box-shadow:0 0 14px #2ff3e033}
+#prof .phead button{border-color:#e9b93f}#prof .phead h2{color:#ffe08a}
+#pcopy{display:none!important}#pid{cursor:pointer}
+#ppic{position:relative;overflow:visible;border:6px solid var(--a);box-shadow:0 0 0 3px var(--b),0 0 var(--g) var(--a)}
+#ppic::before{content:var(--c);position:absolute;top:-24px;left:50%;transform:translateX(-50%);font-size:24px}
+.f0{--a:#c9823f;--b:#6d3c15;--g:8px;--c:''}.f1{--a:#dfe8f2;--b:#7b8a9c;--g:12px;--c:'✦'}.f2{--a:#ffd34d;--b:#9a6a00;--g:18px;--c:'👑'}
+.f3{--a:#5fe6ff;--b:#1668d8;--g:24px;--c:'💎'}.f4{--a:#c77dff;--b:#ffd34d;--g:30px;--c:'👑'}.f5{--a:#ff4d2e;--b:#ffc928;--g:38px;--c:'🔥'}
+#pen{position:absolute;right:-8px;top:-4px;width:34px;height:34px;padding:0;border-radius:50%;z-index:1}
+.picw{position:relative}
+.xbar{height:12px;border:1px solid #6b8c86;border-radius:8px;overflow:hidden;margin:6px 0}.xbar i{display:block;height:100%;background:linear-gradient(#7dff6b,#17a62a)}
+#xp{display:block;width:100%;text-align:left;margin-top:10px;color:#eafffb}#xp b{color:#ffd95a}
+.frs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;font-size:12px}
+.frs button{padding:8px 2px;color:#eafffb}.frs i{display:block;width:44px;height:44px;margin:6px auto;border-radius:50%;border:5px solid var(--a);box-shadow:0 0 var(--g) var(--a)}
+.frs .lk{filter:grayscale(1) brightness(.55)}
+#lvp,#lup{position:fixed;inset:0;z-index:5;overflow:auto;background:#03100cf5;padding:16px;color:#eafffb}
+#lvp table{width:100%;border-collapse:collapse;font-size:13px}#lvp td,#lvp th{border:1px solid #31584c;padding:6px;text-align:center}
+#lup{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center}
+#lup h1{color:#ffd95a;font-size:42px;margin:0;text-shadow:0 0 24px #ffc928}#lup[hidden],#lvp[hidden]{display:none}
+#lup s{position:absolute;top:-10px;width:8px;height:14px;animation:fall 2.4s linear infinite}@keyframes fall{to{transform:translateY(105vh) rotate(540deg)}}
+#ptoast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:9;background:#ffd95a;color:#222;padding:8px 16px;border-radius:20px}
+@media(prefers-reduced-motion:reduce){#lup s{display:none}}`;document.head.append(css);
+
+const pic=$('ppic'),w=el('<div class="picw"></div>');pic.before(w);w.append(pic);
+const pen=el('<button id="pen" type="button" aria-label="Edit">✏️</button>');w.append(pen);
+const xp=el('<button id="xp" type="button" class="user"></button>');$('pctry').after(xp);
+const dr=el('<div class="user"><i>🤝</i><b></b><span></span></div>');$('sl').parentNode.after(dr);
+const fc=el('<div class="pc user"></div>');pv.querySelector('.pc.main').after(fc);
+const lvp=el('<div id="lvp" class="user" hidden></div>'),lup=el('<div id="lup" class="user" hidden></div>');pv.append(lvp,lup);
+/* photo buttons live inside the edit form */
+$('pform').prepend($('pphoto').parentNode);
+pen.onclick=()=>{if($('pedit').disabled)return;if($('pform').hidden)$('pedit').click();$('pform').scrollIntoView({behavior:'smooth',block:'center'})};
+$('pid').onclick=()=>{const v=$('pid').value;if(v.length<3)return;const ok=()=>{const n=el('<div id="ptoast" class="user">Player ID Copied!</div>');pv.append(n);setTimeout(()=>n.remove(),1800)};
+ const old=()=>{$('pid').select();if(document.execCommand('copy'))ok()};navigator.clipboard?navigator.clipboard.writeText(v).then(ok).catch(old):old()};
+
+/* XP comes from the saved win/loss record, so one match can never count twice */
+function info(){const r=me.uid?C.stats:{wins:me.win,losses:me.loss};if(!r)return null;const x=r.wins*100+r.losses*10,l=lvOf(x);return{x,l,pct:(x-need(l))*100/(need(l+1)-need(l)),left:need(l+1)-x}}
+const frames=(s,pr)=>`<div class="frs">${FR.map((n,i)=>{const open=i<=tier(s.l);return`<button type="button" class="f${i}${open?'':' lk'}" data-f="${i}" ${open?'':'disabled'}><i></i><b>${n}</b><br>Lv ${N_(i*5+1)}${i<5?'–'+N_(i*5+5):'+'}<br>${open?(pr.frame===i?t('✅ ব্যবহার হচ্ছে','✅ Equipped'):t('খোলা','Unlocked')):'🔒 '+t('লক','Locked')}</button>`}).join('')}</div>`;
+const bar=s=>`<div class="xbar"><i style="width:${s.pct}%"></i></div>`;
+const head=s=>`<b>⭐ Level ${N_(s.l)} - ${TI[tier(s.l)]}</b><br>${t('মোট','Total')} XP: ${N_(s.x)}<br>${t('পরের লেভেলে লাগবে','Needed for next level')}: ${N_(s.left)} XP${bar(s)}`;
+function draw(){const s=info(),pr=prof();dr.querySelector('b').textContent=N_(0);dr.querySelector('span').textContent=t('ড্র','Draws');
+ if(!s){xp.textContent=t('XP লোড হচ্ছে…','Loading XP…');fc.innerHTML='';pic.className='pic user f0';return}
+ if(!(pr.frame<=tier(s.l)))pr.frame=tier(s.l);pic.className='pic user f'+pr.frame;xp.innerHTML=head(s);
+ fc.innerHTML=`<h3>${t('লেভেল ফ্রেম ও পুরস্কার','Level frames & rewards')}</h3>${frames(s,pr)}`;
+ if(!lvp.hidden)details();reward(s,pr)}
+function details(){const s=info(),pr=prof();if(!s)return;const max=Math.max(30,s.l+5);
+ lvp.innerHTML=`<button type="button" data-x>← ${t('ফিরুন','Back')}</button><h3>${t('লেভেলের বিবরণ','Level details')}</h3><p>${head(s)}</p>${frames(s,pr)}<br><table><tr><th>Level</th><th>XP</th><th>Frame</th><th>${t('পুরস্কার','Reward')}</th></tr>${Array.from({length:max},(_,i)=>{const l=i+1,r=RW[l];return`<tr><td>${N_(l)}${l<=s.l?' ✅':' 🔒'}</td><td>${N_(need(l))}</td><td>${FR[tier(l)]}</td><td>${r?r[0]+' '+r[2]+(r[1]?'':' ('+t('শীঘ্রই','soon')+')'):'—'}</td></tr>`}).join('')}</table>`}
+function reward(s,pr){pr.claimed=pr.claimed||[];const got=[];
+ for(const l in RW)if(RW[l][1]&&s.l>=l&&!pr.claimed.includes(+l)){pr.claimed.push(+l);me.coins+=RW[l][1];got.push(RW[l][2])}
+ if(got.length){save();home()}
+ const up=pr.seenLv&&s.l>pr.seenLv,newF=up&&tier(s.l)>tier(pr.seenLv);if(newF)pr.frame=tier(s.l);pr.seenLv=s.l;saveProfiles();
+ if(up||got.length){lup.innerHTML=Array.from({length:30},(_,i)=>`<s style="left:${i*3.4}%;background:hsl(${i*47},90%,60%);animation-delay:${i%9/4}s"></s>`).join('')+`<h1>LEVEL UP!</h1><h1>${N_(s.l)}</h1>${newF?`<b>🖼️ ${FR[tier(s.l)]} Frame</b>`:''}${got.length?`<b>🪙 ${got.join(', ')}</b>`:''}<button type="button" data-x>Continue</button>`;lup.hidden=false;if(newF)pic.className='pic user f'+pr.frame}}
+xp.onclick=()=>{if(!info())return;lvp.hidden=false;lvp.scrollTop=0;details()};
+pv.addEventListener('click',e=>{if(e.target.closest('[data-x]')){e.target.closest('#lup,#lvp').hidden=true;return}
+ const f=e.target.closest('[data-f]');if(f&&!f.disabled){prof().frame=+f.dataset.f;saveProfiles();draw()}});
+const sp=showProfile;showProfile=function(){sp();draw()};
+$('lav').addEventListener('click',()=>{lvp.hidden=true});
+})();
 </script>
