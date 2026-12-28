@@ -160,7 +160,7 @@ body.match #dock{justify-content:center;gap:18px;margin-top:2px}
 body.match #dock button{width:46px;height:46px;font-size:21px}
 </style>
 <main>
-<h1>Carrom Board <small style="font-size:13px">ভার্সন ২৩</small></h1>
+<h1>Carrom Board <small style="font-size:13px">ভার্সন ২৬</small></h1>
 <section id="home" class="big">
 <button id="gear">⚙️ সেটিংস</button>
 <div class="net" id="set"><b>সেটিংস</b>
@@ -888,6 +888,74 @@ function tick(){if(me.uid&&C.stats){const pr=prof();if(JSON.stringify(pr.st)!==J
 setInterval(tick,1000);
 return{level,levelOf,xpOf,need,label,frame,pic,tier,paintHome,open,close:closePage,tick}})();
 LV.paintHome();home();
+
+/* ---- profile header laid out like the reference picture ---- */
+(function(){
+const PEN='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="#ffd45a" d="M3 17.2V21h3.8L17.9 9.9l-3.8-3.8L3 17.2zM20.7 7a1 1 0 000-1.4L18.4 3.3a1 1 0 00-1.4 0l-1.8 1.8L19 8.9 20.7 7z"/></svg>';
+const css=document.createElement('style');css.textContent=`
+#prof{background:radial-gradient(90% 40% at 20% 20%,#0d4a43,transparent),linear-gradient(#051614,#08211e)!important}
+#prof .phead{grid-template-columns:44px 1fr 44px;border-bottom:2px solid #d9a33188;padding-bottom:10px}
+#prof .phead h2{font:italic 800 27px/1.3 "Baloo Da 2",sans-serif;color:#ffd45a;text-shadow:0 2px 0 #6b4500}
+#lob #prof .phead button{width:44px;height:44px;border:2px solid #e0ac38;background:radial-gradient(circle,#2a2410,#0d1614);color:#ffd45a;box-shadow:0 0 10px #e0ac3855}
+#prof .pc.main{background:none;border:0;border-radius:0;padding:0;box-shadow:none}
+.ph{display:grid;grid-template-columns:128px minmax(0,1fr);column-gap:10px;align-items:start}
+.ph .left{display:flex;flex-direction:column;align-items:center;gap:10px;padding-top:6px}
+#prof .pwrap{position:relative;flex:none}
+#prof .pwrap .fw{--fs:128px}
+#lob #prof #pedit{position:absolute;right:6px;bottom:10px;width:36px;height:36px;border-radius:50%;padding:0;display:grid;place-items:center;z-index:2;background:#14201d;border:2px solid #e0ac38;box-shadow:0 2px 8px #000a}
+#lob #prof #pedit:disabled,#lob #prof #pbig:disabled{opacity:.5}
+#prof #pctry{border:1.5px solid #3f7f9a;border-radius:18px;background:#0d2630;padding:4px 10px;font-weight:600;font-size:14px;text-align:center;max-width:100%}
+.ph .right{display:flex;flex-direction:column;gap:5px;min-width:0}
+.ph .nrow{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#prof .ph .pname2{font-size:24px}
+#lob #prof #pbig{margin-left:auto;display:flex;align-items:center;gap:5px;border:2px solid #e0ac38;border-radius:12px;background:#171b12;color:#fff;padding:5px 9px;font-size:13px;box-shadow:0 0 10px #e0ac3844}
+#prof .ph .pid{margin:0;flex-wrap:nowrap;gap:4px;font-size:15px}
+#lob #prof .pc .pid #pid{width:15ch;max-width:100%;min-width:0;cursor:pointer}
+#lob #prof #pcopy{background:none;border:0;padding:2px 4px;font-size:18px;box-shadow:none}
+.ph .lv{color:#ffd45a;font:800 15px/1.4 "Baloo Da 2",sans-serif}
+.ph .xp{font-size:14px;font-weight:600}.ph .xp b{color:#ffd45a}.ph .xp small{color:#cfe9e4;font-weight:400}
+.ph .bar{height:14px;border-radius:8px;border:1.5px solid #8aa6a866;background:#06100f;overflow:hidden}.ph .bar i{display:block;height:100%;border-radius:8px;background:linear-gradient(#8dff6a,#1fae2a)}
+#prof #pcopied{color:#7dffb0;font-weight:600;font-size:13px;min-height:1.2em;line-height:1.2}
+#prof .pstats{grid-template-columns:repeat(4,1fr);margin-top:12px;background:#0b1a17;border:1.5px solid #e0ac38;border-radius:14px;padding:8px 0}
+#prof .pstats div{font-size:12px;border-left:1px solid #e0ac3855}#prof .pstats div:first-child{border-left:0}
+#prof .pstats div:last-child{display:none}`;
+/* smaller edit button, low stats box: icon and number share a line */
+css.textContent+=`
+#lob #prof #pbig{padding:0 7px;min-height:0;height:24px;gap:3px;font-size:11px;border-width:1.5px;border-radius:8px;box-shadow:none}
+#lob #prof #pbig svg{width:12px;height:12px}
+#prof .pstats{margin-top:8px;padding:3px 0;border-radius:10px}
+#prof .pstats div{font-size:10.5px;line-height:1.25}
+#prof .pstats i{display:inline;font-size:13px;margin-right:4px}
+#prof .pstats b{display:inline;font-size:15px}
+#prof .pstats span{display:block}`;
+document.head.append(css);
+const main=$('pn').closest('.pc'),old=main.querySelector('.who2'),stats=main.querySelector('.pstats');
+const pen=$('pedit'),form=$('pform'),ctry=$('pctry'),name=$('pn'),idRow=$('pid').parentElement,box=$('ppic').closest('.fw')||$('ppic');
+const head=el(`<div class="ph"><div class="left"><div class="pwrap"></div></div><div class="right"><div class="nrow"><span id="pflag"></span><button id="pbig">${PEN}<span>Edit Profile</span></button></div>
+<div class="lv" id="plv"></div><div class="xp" id="pxp"></div><div class="bar"><i id="pbar"></i></div><span id="pcopied" role="status"></span></div></div>`);
+main.insertBefore(head,old);
+head.querySelector('.pwrap').append(box,pen);head.querySelector('.left').append(ctry);
+head.querySelector('.nrow').prepend(name);head.querySelector('.nrow').after(idRow);old.remove();
+pen.innerHTML=PEN;pen.setAttribute('aria-label','প্রোফাইল সম্পাদনা');
+/* the editor sits right under the header, with the photo buttons inside it */
+const info=$('pphoto').closest('.pc'),about=form.closest('.pc'),photos=$('pphoto').parentElement;
+info.hidden=true;form.classList.add('pc');form.querySelector('br').remove();about.before(form);
+photos.style.marginBottom='8px';form.prepend(photos);for(const b of photos.querySelectorAll('button'))b.type='button';
+$('pbig').onclick=()=>pen.click();
+pen.addEventListener('click',()=>{if(!form.hidden)form.scrollIntoView({block:'nearest'})});
+/* tap the number or the small icon to copy */
+const copy=$('pcopy');copy.textContent='📋';copy.setAttribute('aria-label','আইডি কপি');let t;
+$('pid').onclick=copy.onclick=()=>{const v=$('pid').value;if(v[0]!=='#')return;
+ const ok=()=>{$('pcopied').textContent='কপি হয়েছে ✓';clearTimeout(t);t=setTimeout(()=>$('pcopied').textContent='',2000)};
+ const fallback=()=>{$('pid').select();if(document.execCommand('copy'))ok()};
+ navigator.clipboard?navigator.clipboard.writeText(v).then(ok).catch(fallback):fallback()};
+const set=(id,v)=>{if($(id).dataset.v!==v){$(id).dataset.v=v;$(id).innerHTML=v}};
+function paint(){if(pv.hidden)return;const s=me.uid?(C.stats||prof().st):null,x=LV.xpOf(s),L=LV.levelOf(x),a=LV.need(L),b=LV.need(L+1);
+ set('pflag',FLAGS[countries.indexOf(me.country)]||'🌍');set('plv','⭐ '+LV.label(L));
+ set('pxp',me.uid?'XP: <b>'+bn(x)+' / '+bn(b)+'</b> <small>(পরের লেভেল: '+bn(b-x)+' XP)</small>':'<small>লগইন করলে XP জমবে</small>');
+ $('pbar').style.width=Math.round((x-a)*100/(b-a))+'%';$('pbig').disabled=pen.disabled;LV.frame($('ppic'),L)}
+setInterval(paint,500);$('lav').addEventListener('click',()=>setTimeout(paint,0));
+})();
 
 /* ---- Quick Match search screen (display only; matching is done by N) ---- */
 const MM=(function(){
