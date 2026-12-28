@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="bn"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rules পরীক্ষা</title>
+<style>body{font:16px/1.6 sans-serif;max-width:560px;margin:0 auto;padding:16px;background:#fff;color:#111}textarea,input,button{font:inherit;width:100%;box-sizing:border-box;padding:8px;margin:4px 0}li{margin:6px 0}</style>
+<h2>Firestore Rules পরীক্ষা</h2>
+<p>আগে গেমে একই Gmail দিয়ে একবার লগইন করুন। তারপর নিচে <b>firebaseConfig</b> বসান।</p>
+<textarea id="cfg" rows="7" aria-label="firebaseConfig">{apiKey:"AIzaSyC7haXCn9i_0SB1uoJu-y3fWrnC9lchWRk",authDomain:"carrom-board-f11a2.firebaseapp.com",projectId:"carrom-board-f11a2",storageBucket:"carrom-board-f11a2.firebasestorage.app",messagingSenderId:"407538828896",appId:"1:407538828896:web:af456d85213b6eaae3a505"}</textarea>
+<input id="other" placeholder="অন্য অ্যাকাউন্টের Player ID (CR...)" aria-label="অন্য Player ID">
+<button id="go">Google লগইন করে পরীক্ষা শুরু</button>
+<p id="msg"></p><ul id="out"></ul>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
+<script>
+const $=id=>document.getElementById(id),msg=t=>$('msg').textContent=t;
+function row(t){const li=document.createElement('li');li.textContent=t;$('out').append(li)}
+let db,pass=0,fail=0;
+async function denied(label,fn,undo){try{await fn();fail++;row('❌ ব্যর্থ: '+label+' (অনুমতি পেয়ে গেছে)');if(undo)await undo().catch(()=>row('⚠️ আগের মান ফেরানো যায়নি'))}
+ catch(e){if(e.code==='permission-denied'){pass++;row('✅ আটকানো হয়েছে: '+label)}else{fail++;row('⚠️ বোঝা যায়নি: '+label+' ('+(e.code||e.message)+')')}}}
+$('go').onclick=async()=>{
+ const c={};for(const m of $('cfg').value.matchAll(/(\w+)["']?\s*:\s*["']([^"']+)["']/g))c[m[1]]=m[2];
+ if(!c.apiKey||!c.projectId){msg('firebaseConfig ঠিকমতো বসান।');return}
+ $('out').textContent='';pass=fail=0;
+ try{if(!firebase.apps.length)firebase.initializeApp(c);
+  await firebase.auth().signInWithPopup(new firebase.auth.GoogleAuthProvider());
+  db=firebase.firestore();const uid=firebase.auth().currentUser.uid,TS=firebase.firestore.FieldValue.serverTimestamp,inc=firebase.firestore.FieldValue.increment;
+  msg('পরীক্ষা চলছে…');
+  /* stop at once if the database is wide open */
+  try{await db.doc('_probe/x').set({a:1});row('❌ Database সবার জন্য খোলা। Rules Publish হয়নি। পরীক্ষা থামানো হলো।');msg('');return}catch(e){if(e.code!=='permission-denied')throw e}
+  const mine=db.doc('users/'+uid),snap=await mine.get({source:'server'});
+  if(!snap.exists){msg('আগে গেমে এই অ্যাকাউন্টে লগইন করুন।');return}
+  const me=snap.data();row('✅ নিজের প্রোফাইল পড়া যাচ্ছে: '+me.playerId);pass++;
+  const nobody='rules-test-nobody',fresh='CRZZZZ'+Math.floor(1000+Math.random()*8999).toString().replace(/[01]/g,'2');
+  const profile={playerId:fresh,name:'x',country:'x',about:'',photo:'',createdAt:TS(),updatedAt:TS()};
+  await denied('অন্যের নামে প্রোফাইল বানানো',()=>{const b=db.batch();b.set(db.doc('playerIds/'+fresh),{uid:nobody});b.set(db.doc('users/'+nobody),profile);return b.commit()});
+  await denied('অন্যের প্রোফাইল মোছা',()=>db.doc('users/'+nobody).delete());
+  await denied('নিজের Player ID বদলানো',()=>mine.update({playerId:fresh,updatedAt:TS()}),()=>mine.update({playerId:me.playerId,updatedAt:TS()}));
+  await denied('এক অ্যাকাউন্টে দ্বিতীয় ID নেওয়া',()=>db.doc('playerIds/'+fresh).set({uid}));
+  await denied('থাকা ID আবার লেখা',()=>db.doc('playerIds/'+me.playerId).set({uid}));
+  await denied('জয় এক লাফে ৫ বাড়ানো',()=>db.doc('stats/'+uid).update({matches:inc(5),wins:inc(5),updatedAt:TS()}));
+  await denied('ম্যাচ ছাড়া জয় বাড়ানো',()=>db.doc('stats/'+uid).update({wins:inc(1),updatedAt:TS()}));
+  await denied('কয়েন লেখা',()=>db.doc('wallet/'+uid).set({coins:999999}));
+  const pid=$('other').value.trim().replace('#','').toUpperCase();
+  const t=pid?await db.doc('playerIds/'+pid).get():null,o=t&&t.exists?t.data().uid:null;
+  if(o&&o!==uid){
+   await denied('অন্য অ্যাকাউন্টের নাম বদলানো',()=>db.doc('users/'+o).update({updatedAt:TS()}));
+   await denied('অন্যের Player ID নিজের করা',()=>db.doc('playerIds/'+pid).set({uid}));
+   await denied('অন্যের জয়-হার বদলানো',()=>db.doc('stats/'+o).update({matches:inc(1),wins:inc(1),updatedAt:TS()}));
+  }else row('ℹ️ দ্বিতীয় অ্যাকাউন্টের Player ID দিলে আরও ৩টি পরীক্ষা হবে।');
+  await firebase.auth().signOut();
+  await denied('লগআউট অবস্থায় প্রোফাইল পড়া',()=>mine.get({source:'server'}));
+  msg('শেষ। সফল '+pass+', ব্যর্থ '+fail+'। এই পুরো তালিকার স্ক্রিনশট পাঠান।');
+ }catch(e){msg('সমস্যা: '+(e.code||e.message))}};
+</script></html>
