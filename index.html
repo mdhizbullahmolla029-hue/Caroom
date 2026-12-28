@@ -160,7 +160,7 @@ body.match #dock{justify-content:center;gap:18px;margin-top:2px}
 body.match #dock button{width:46px;height:46px;font-size:21px}
 </style>
 <main>
-<h1>Carrom Board <small style="font-size:13px">ভার্সন ২৭</small></h1>
+<h1>Carrom Board <small style="font-size:13px">ভার্সন ২৮</small></h1>
 <section id="home" class="big">
 <button id="gear">⚙️ সেটিংস</button>
 <div class="net" id="set"><b>সেটিংস</b>
@@ -1190,7 +1190,7 @@ $('glogin').onclick=()=>login('g');$('flogin').onclick=()=>login('f');
 $('logout').onclick=()=>auth&&auth.signOut();
 /* ---- settings screen ---- */
 (function(){
-const VERSION='27',CONTACT_EMAIL=''; /* put the public support address here */
+const VERSION='28',CONTACT_EMAIL=''; /* put the public support address here */
 const t=(bn_,en)=>lang==='bn'?bn_:en,read=k=>{try{return localStorage.getItem(k)}catch(e){return null}},write=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const P={user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>',link:'<path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 00-5.7 0l-3 3A4 4 0 0011 18.7l1-1"/>',
  logout:'<path d="M10 4H5v16h5"/><path d="M14 8l4 4-4 4M18 12H9"/>',globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/>',
@@ -1344,6 +1344,23 @@ window.SETTINGS_BACK=()=>{if(!root)return false;if(view==='main')close();else{go
 /* login messages and account changes show up here too */
 new MutationObserver(()=>{if(!root)return;const s=$('authmsg').textContent;if(/হলো না|failed/i.test(s)){const code=(s.match(/auth\/[a-z-]+/)||[''])[0];status=why({code,message:s})}else status='';if(view==='main'||view==='links')draw()}).observe($('authmsg'),{childList:true,characterData:true,subtree:true});
 new MutationObserver(()=>{if(root&&view!=='main'&&view!=='delete'&&!me.uid&&(view==='info'||view==='links'))go('main');else if(root&&view==='main')draw()}).observe($('logout'),{attributes:true});
+
+/* first visit: offer login before the home screen, guest play stays possible */
+(function(){
+ if(read('uthan-welcome')||me.uid||me.win||me.loss)return;
+ const w=h('<div id="setx" class="user" role="dialog" aria-modal="true" aria-label="Login"></div>'),say=h('<div class="msg" role="status"></div>');
+ const title=h('<div style="text-align:center;margin:8vh 0 18px;font:italic 800 36px/1.2 \'Baloo Da 2\',sans-serif;color:#fff">Carrom <span style="color:#ffd45a">Board</span></div>');
+ const intro=h('<p style="text-align:center;margin:0 0 16px"></p>');intro.textContent=t('লগইন করলে প্রোফাইল, XP ও লেভেল জমা থাকবে, আর অনলাইনে কুইক ম্যাচ খেলা যাবে।','Log in to keep your profile, XP and level, and to play Quick Match online.');
+ const done=()=>{write('uthan-welcome','1');w.remove();seen.disconnect()};
+ const g=button(t('Google দিয়ে লগইন','Log in with Google'),()=>$('glogin').click()),f=button(t('Facebook দিয়ে লগইন','Log in with Facebook'),()=>$('flogin').click());
+ const skip=button(t('গেস্ট হিসেবে খেলুন','Play as guest'),done);skip.style.cssText='border:0;background:none;text-decoration:underline;margin-top:18px';
+ const tip=h('<p style="text-align:center;font-size:12px;color:#a9d6c6"></p>');tip.textContent=t('লগইন না হলে লিংকটি Chrome-এ খুলুন।','If login fails, open the link in Chrome.');
+ w.append(title,intro,g,f,say,skip,tip);document.body.append(w);
+ /* the popup must open straight from the tap, so wait for the library first */
+ g.disabled=f.disabled=true;loadAuth().then(()=>g.disabled=f.disabled=false).catch(()=>say.textContent=t('ইন্টারনেট নেই, গেস্ট হিসেবে খেলতে পারেন।','No internet. You can play as a guest.'));
+ const seen=new MutationObserver(()=>{if(me.uid)return done();const s=$('authmsg').textContent;if(/হলো না|failed/i.test(s))say.textContent=why({code:(s.match(/auth\/[a-z-]+/)||[''])[0],message:s})});
+ seen.observe($('authmsg'),{childList:true,characterData:true,subtree:true});
+})();
 })();
 
 if(FIREBASE_CONFIG)loadAuth().catch(()=>{});
