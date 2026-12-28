@@ -160,7 +160,7 @@ body.match #dock{justify-content:center;gap:18px;margin-top:2px}
 body.match #dock button{width:46px;height:46px;font-size:21px}
 </style>
 <main>
-<h1>Carrom Board <small style="font-size:13px">ভার্সন ২৬</small></h1>
+<h1>Carrom Board <small style="font-size:13px">ভার্সন ২৭</small></h1>
 <section id="home" class="big">
 <button id="gear">⚙️ সেটিংস</button>
 <div class="net" id="set"><b>সেটিংস</b>
@@ -1165,7 +1165,7 @@ let backTimer;
 $('topback').onclick=()=>{leaveMatch();clearTimeout(backTimer);backTimer=setTimeout(()=>$('topback').textContent='← হোম',4000)};
 const trap=()=>{if(!history.state)history.pushState({in:1},'')};
 for(const id of['home','shop'])$(id).addEventListener('click',()=>setTimeout(()=>{if(cur!=='home')trap()},0));
-addEventListener('popstate',()=>{if(cur==='home'){LV.close();if(!$('veil').hidden)closePanel();if(!modes.hidden)closeModes();if(!pv.hidden)closeProfile();return}leaveMatch();if(cur!=='home')trap()});
+addEventListener('popstate',()=>{if(window.SETTINGS_BACK&&SETTINGS_BACK())return;if(cur==='home'){LV.close();if(!$('veil').hidden)closePanel();if(!modes.hidden)closeModes();if(!pv.hidden)closeProfile();return}leaveMatch();if(cur!=='home')trap()});
 
 /* ---- login (Firebase). Paste the project's web config here ---- */
 const FIREBASE_CONFIG={apiKey:"AIzaSyC7haXCn9i_0SB1uoJu-y3fWrnC9lchWRk",authDomain:"carrom-board-f11a2.firebaseapp.com",projectId:"carrom-board-f11a2",storageBucket:"carrom-board-f11a2.firebasestorage.app",messagingSenderId:"407538828896",appId:"1:407538828896:web:af456d85213b6eaae3a505"};
@@ -1188,6 +1188,164 @@ function login(kind){if(!FIREBASE_CONFIG){note('লগইন এখনো সে
  auth.signInWithPopup(p).catch(e=>note('লগইন হলো না: '+e.code))}
 $('glogin').onclick=()=>login('g');$('flogin').onclick=()=>login('f');
 $('logout').onclick=()=>auth&&auth.signOut();
+/* ---- settings screen ---- */
+(function(){
+const VERSION='27',CONTACT_EMAIL=''; /* put the public support address here */
+const t=(bn_,en)=>lang==='bn'?bn_:en,read=k=>{try{return localStorage.getItem(k)}catch(e){return null}},write=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const P={user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>',link:'<path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 00-5.7 0l-3 3A4 4 0 0011 18.7l1-1"/>',
+ logout:'<path d="M10 4H5v16h5"/><path d="M14 8l4 4-4 4M18 12H9"/>',globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/>',
+ music:'<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',sound:'<path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 9a4 4 0 010 6M18.5 6.5a8 8 0 010 11"/>',
+ vibe:'<rect x="8" y="3" width="8" height="18" rx="2"/><path d="M4 8v8M20 8v8"/>',bell:'<path d="M6 16v-5a6 6 0 0112 0v5l2 2H4z"/><path d="M10 21h4"/>',
+ shield:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',doc:'<path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7"/>',
+ trash:'<path d="M4 7h16M10 4h4M6 7l1 13h10l1-13M10 11v6M14 11v6"/>',head:'<path d="M4 14v-2a8 8 0 0116 0v2"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/><path d="M19 20c0 1.5-3 2-6 2"/>',
+ mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M4 7l8 6 8-6"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>'};
+const icon=n=>`<span class="ic2"><svg viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg></span>`;
+const css=document.createElement('style');css.textContent=`
+#setx{position:fixed;inset:0;z-index:55;overflow-y:auto;background:linear-gradient(#072a20,#04140f);color:#eefcf6;font-family:"Hind Siliguri",sans-serif;
+ padding:max(10px,env(safe-area-inset-top,0px)) 12px max(24px,env(safe-area-inset-bottom,0px));box-sizing:border-box}
+#setx *{box-sizing:border-box}
+#setx .hd{display:grid;grid-template-columns:40px 1fr 40px;align-items:center;text-align:center;border-bottom:2px solid #d9a33188;padding-bottom:8px;margin-bottom:12px}
+#setx .hd h2{margin:0;font:italic 800 24px/1.3 "Baloo Da 2",sans-serif;color:#ffd45a;text-shadow:0 2px 0 #6b4500}
+#setx .hd button{width:40px;height:40px;border-radius:50%;padding:0;border:2px solid #e0ac38;background:radial-gradient(circle,#2a2410,#0d1614);color:#ffd45a;font-size:18px}
+#setx h3{margin:14px 4px 6px;font:700 13px/1.4 "Baloo Da 2",sans-serif;letter-spacing:.06em;color:#ffd45a;text-transform:uppercase}
+#setx .card{border:1px solid #e0ac3866;border-radius:14px;background:#0c2a22;overflow:hidden}
+#setx .row3{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:8px 12px;margin:0;background:none;border:0;border-top:1px solid #ffffff14;border-radius:0;color:inherit;font:600 15px/1.35 "Hind Siliguri",sans-serif;text-align:left}
+#setx .card>.row3:first-child{border-top:0}
+#setx button.row3:active{background:#ffffff12}
+#setx .ic2{width:34px;height:34px;flex:none;border-radius:10px;display:grid;place-items:center;background:#ffd45a14;border:1px solid #ffd45a44}
+#setx svg{width:20px;height:20px;fill:none;stroke:#ffd45a;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#setx .lb{flex:1;min-width:0;overflow-wrap:anywhere}#setx .lb small{display:block;font-weight:400;font-size:12px;color:#a9d6c6}
+#setx .end{flex:none;color:#ffd45a;font-size:20px}#setx .ver{font-size:14px}
+#setx .sw{width:46px;height:26px;border-radius:14px;background:#31453e;position:relative;flex:none;transition:background .2s}
+#setx .sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .2s}
+#setx [aria-checked=true] .sw{background:linear-gradient(#ffd45a,#d99a12)}#setx [aria-checked=true] .sw::after{left:23px}
+#setx select{flex:none;max-width:45%;background:#08201a;color:#fff;border:1px solid #e0ac3888;border-radius:8px;padding:6px;font:inherit}
+#setx .msg{min-height:1.4em;margin:8px 4px;color:#ffe29a;font-size:14px;text-align:center}
+#setx .text{padding:12px 14px;font-size:14px;line-height:1.7}#setx .text h4{margin:10px 0 2px;color:#ffd45a;font-size:15px}#setx .text p{margin:0 0 6px}
+#setx input{width:100%;margin:8px 0;padding:10px;border-radius:10px;border:1px solid #ff8b80;background:#08201a;color:#fff;font:inherit}
+#setx .btn{width:100%;margin-top:8px;min-height:46px;border-radius:12px;border:2px solid #e0ac38;background:#173a2f;color:#fff;font:700 16px "Baloo Da 2",sans-serif}
+#setx .btn.red{border-color:#ff8b80;background:linear-gradient(#e0362c,#98130e)}#setx .btn:disabled{opacity:.45}
+#setx .dlg{position:fixed;inset:0;background:#000b;display:grid;place-items:center;padding:24px;z-index:2}
+#setx .dlg>div{background:#0c2a22;border:2px solid #e0ac38;border-radius:18px;padding:18px;max-width:320px;width:100%;text-align:center;font-weight:600}`;
+document.head.append(css);
+
+/* ---- preferences ---- */
+const musicBtn=setBox.lastElementChild;
+let vibe=read('uthan-vibe')!=='off';
+const buzz=ms=>{if(vibe&&navigator.vibrate)try{navigator.vibrate(ms)}catch(e){}};
+const sndLabel=()=>$('snd').textContent='শব্দ: '+(sound?'চালু':'বন্ধ');
+sound=read('uthan-sound')!=='off';sndLabel();
+const setSound=on=>{sound=on;write('uthan-sound',on?'on':'off');sndLabel();if(on)wake()};
+$('snd').onclick=()=>setSound(!sound);
+const beep0=beep;beep=function(f,v){if(f===130)buzz(60);beep0(f,v)};
+const up0=cv.onpointerup;cv.onpointerup=e=>{const was=state;up0.call(cv,e);if(was==='aim'&&state!=='aim')buzz(30)};
+
+let root,view='main',status='';
+const provider=id=>id==='facebook.com'?new firebase.auth.FacebookAuthProvider():new firebase.auth.GoogleAuthProvider();
+const user=()=>auth&&me.uid?auth.currentUser:null;
+const linked=()=>{const u=user();return u&&u.providerData?u.providerData.map(p=>p.providerId):[]};
+const why=e=>{const c=e&&e.code||'';return c==='auth/operation-not-allowed'?t('এই লগইন পদ্ধতি Firebase-এ এখনো চালু করা হয়নি।','This sign-in method is not enabled in Firebase yet.')
+ :c==='auth/popup-closed-by-user'||c==='auth/cancelled-popup-request'?t('লগইন বাতিল হয়েছে।','Sign-in was cancelled.')
+ :c==='auth/credential-already-in-use'||c==='auth/email-already-in-use'||c==='auth/account-exists-with-different-credential'?t('ওই অ্যাকাউন্টটি আগে থেকেই আরেকটি গেম অ্যাকাউন্টে যুক্ত।','That account already belongs to another game account.')
+ :c==='auth/user-mismatch'?t('যে অ্যাকাউন্টে লগইন আছেন, সেটিই বেছে নিন।','Choose the same account you are signed in with.')
+ :c==='permission-denied'?t('Firebase Rules আপডেট করা হয়নি। কিছুই মোছা হয়নি।','Firebase Rules are not updated. Nothing was deleted.')
+ :t('কাজটি হলো না: ','Failed: ')+(c||e.message||e)};
+const h=s=>el(s);
+function row(ic,label,sub,end,fn){const b=h(`<${fn?'button type="button"':'div'} class="row3">${icon(ic)}<span class="lb"></span></${fn?'button':'div'}>`);
+ const l=b.querySelector('.lb');l.textContent=label;if(sub){const s=document.createElement('small');s.textContent=sub;l.append(s)}
+ if(end!==null){const e=h('<span class="end"></span>');e.textContent=end===undefined?'›':end;b.append(e)}if(fn)b.onclick=fn;return b}
+function toggle(ic,label,on,fn,sub){const b=row(ic,label,sub,null,()=>{fn(b.getAttribute('aria-checked')!=='true');draw()});b.setAttribute('role','switch');b.setAttribute('aria-checked',on);b.append(h('<span class="sw"></span>'));return b}
+function card(title,...rows){const w=document.createDocumentFragment(),c=h('<div class="card"></div>');if(title){const x=h('<h3></h3>');x.textContent=title;w.append(x)}c.append(...rows);w.append(c);return w}
+const textCard=parts=>{const c=h('<div class="card text"></div>');for(const[head,body]of parts){const x=document.createElement('h4'),p=document.createElement('p');x.textContent=head;p.textContent=body;c.append(x,p)}return c};
+const button=(label,fn,cls)=>{const b=h(`<button type="button" class="btn ${cls||''}"></button>`);b.textContent=label;b.onclick=fn;return b};
+const go=v=>{view=v;status='';draw();root.scrollTop=0};
+
+function confirmLogout(){const d=h('<div class="dlg" role="alertdialog" aria-modal="true"><div><p></p></div></div>');d.querySelector('p').textContent=t('আপনি কি সত্যিই লগআউট করতে চান?','Are you sure you want to logout?');
+ d.firstChild.append(button(t('বাতিল','Cancel'),()=>d.remove()),button(t('লগআউট','Logout'),()=>{d.remove();$('logout').click()},'red'));root.append(d)}
+
+const pages={
+main(){const out=[];
+ if(me.uid){out.push(card(t('অ্যাকাউন্ট','Account'),
+   row('user',t('অ্যাকাউন্টের তথ্য','Account Information'),me.name,undefined,()=>go('info')),
+   row('link',t('যুক্ত অ্যাকাউন্ট','Linked Accounts'),'Google · Facebook',undefined,()=>go('links')),
+   row('logout',t('লগআউট','Logout'),'',undefined,confirmLogout)))}
+ else out.push(card(t('লগইন / অ্যাকাউন্ট তৈরি','Login / Create Account'),
+   row('user',t('Google দিয়ে লগইন','Log in with Google'),t('প্রোফাইল অনলাইনে জমা থাকবে','Keeps your profile online'),undefined,()=>$('glogin').click()),
+   row('link',t('Facebook দিয়ে লগইন','Log in with Facebook'),'',undefined,()=>$('flogin').click())));
+ const sel=$('lang').cloneNode(true);sel.removeAttribute('id');sel.value=lang;sel.onchange=()=>{$('lang').value=sel.value;$('lang').onchange({target:sel})};
+ for(const o of sel.options)o.textContent=o.textContent.replace(/^[^:]*:\s*/,'');
+ const lr=row('globe',t('ভাষা','Language'),'',null);lr.append(sel);
+ out.push(card(t('খেলার পছন্দ','Game Preferences'),lr,
+   toggle('music',t('ব্যাকগ্রাউন্ড মিউজিক','Background Music'),read('uthan-music')!=='off',()=>musicBtn.click()),
+   toggle('sound',t('সাউন্ড ইফেক্ট','Sound Effects'),sound,setSound),
+   toggle('vibe',t('ভাইব্রেশন','Vibration'),vibe&&!!navigator.vibrate,on=>{if(!navigator.vibrate){status=t('এই ফোন বা ব্রাউজারে ভাইব্রেশন চলে না।','This phone or browser cannot vibrate.');return}vibe=on;write('uthan-vibe',on?'on':'off');buzz(60)})));
+ const rows=[row('bell',t('নোটিফিকেশন','Notifications'),'',undefined,()=>go('notify')),row('shield',t('প্রাইভেসি পলিসি','Privacy Policy'),'',undefined,()=>go('privacy')),row('doc',t('শর্তাবলি','Terms & Conditions'),'',undefined,()=>go('terms'))];
+ if(me.uid)rows.push(row('trash',t('অ্যাকাউন্ট মুছুন','Delete Account'),'',undefined,()=>go('delete')));
+ out.push(card(t('গোপনীয়তা ও নিরাপত্তা','Privacy & Security'),...rows));
+ out.push(card(t('সহায়তা ও তথ্য','Support & About'),row('head',t('সাহায্য','Help & Support'),'',undefined,()=>go('help')),row('mail',t('যোগাযোগ','Contact Us'),'',undefined,()=>go('contact')),
+   (()=>{const r=row('info',t('অ্যাপ ভার্সন','App Version'),'',VERSION);r.querySelector('.end').classList.add('ver');return r})()));
+ return[t('সেটিংস','Settings'),out]},
+info(){const u=user(),pr=prof();return[t('অ্যাকাউন্টের তথ্য','Account Information'),[card('',
+   row('user',t('নাম','Name'),me.name,null),row('mail',t('ইমেইল (শুধু আপনি দেখেন)','Email (only you see this)'),u&&u.email||'—',null),
+   row('doc',t('প্লেয়ার আইডি','Player ID'),pr.synced?'#'+pr.id:'…',null),row('globe',t('দেশ','Country'),me.country,null),
+   row('link',t('লগইন পদ্ধতি','Signed in with'),linked().map(i=>i==='google.com'?'Google':i==='facebook.com'?'Facebook':i).join(', ')||'—',null))]]},
+links(){const have=linked(),one=(id,n)=>have.includes(id)?row('link',n,t('যুক্ত আছে','Linked'),'✓'):row('link',n,t('যুক্ত করতে চাপ দিন','Tap to link'),'+',()=>{const u=user();if(!u||!u.linkWithPopup)return;
+   u.linkWithPopup(provider(id)).then(()=>{status=t('যুক্ত হয়েছে।','Linked.');draw()}).catch(e=>{status=why(e);draw()})});
+ return[t('যুক্ত অ্যাকাউন্ট','Linked Accounts'),[card('',one('google.com','Google'),one('facebook.com','Facebook'))]]},
+notify(){return[t('নোটিফিকেশন','Notifications'),[textCard([[t('এখনো চালু হয়নি','Not available yet'),t('গেমে এখনো নোটিফিকেশন পাঠানোর কোনো ব্যবস্থা নেই, তাই চালু বা বন্ধ করার কিছু নেই।','The game cannot send notifications yet, so there is nothing to switch on or off.')]])]]},
+privacy(){return[t('প্রাইভেসি পলিসি','Privacy Policy'),[textCard([
+ [t('গেস্ট খেলোয়াড়','Guests'),t('নাম, দেশ, ছবি, কয়েন ও জয়-হার শুধু আপনার ফোনে থাকে।','Name, country, photo, coins and results stay on your phone.')],
+ [t('লগইন করলে কী জমা হয়','What is stored when you log in'),t('Google-এর Firebase-এ: আপনার ইমেইল (লগইনের জন্য), প্লেয়ার আইডি, নাম, দেশ, "আমার সম্পর্কে", আপনার দেওয়া ছবি, ম্যাচের হিসাব ও লেভেল পুরস্কার।','In Google Firebase: your email (for sign-in), Player ID, name, country, "About me", the photo you add, match record and level rewards.')],
+ [t('অন্যরা কী দেখে','What others see'),t('লগইন করা খেলোয়াড়রা আপনার নাম, ছবি, দেশ, পরিচিতি ও ম্যাচের হিসাব দেখতে পারে। ইমেইল গেমের ডেটাবেসে রাখা হয় না, অন্যরা দেখে না।','Signed-in players can see your name, photo, country, bio and match record. Your email is not kept in the game database and others do not see it.')],
+ [t('অনলাইন খেলা','Online play'),t('দুই ফোন সরাসরি যুক্ত হয় (PeerJS)। এতে প্রতিপক্ষের কাছে আপনার IP ঠিকানা জানা সম্ভব। চ্যাট ও কণ্ঠ আমরা জমা রাখি না।','The two phones connect directly (PeerJS), so your opponent may be able to learn your IP address. Chat and voice are not stored by us.')],
+ [t('অন্য সেবা','Other services'),t('গেম GitHub Pages থেকে চলে এবং Google Fonts ও কিছু লাইব্রেরি বাইরের সার্ভার থেকে আনে। বিজ্ঞাপন নেই।','The game is hosted on GitHub Pages and loads Google Fonts and some libraries from other servers. There are no ads.')],
+ [t('মুছে ফেলা','Deletion'),t('সেটিংস থেকে অ্যাকাউন্ট মুছতে পারবেন। আইডি যাতে আর কেউ না পায়, সেজন্য শুধু আইডি নম্বরটি সংরক্ষিত থাকে।','You can delete your account from Settings. Only the ID number stays reserved so that nobody else can receive it.')]])]]},
+terms(){return[t('শর্তাবলি','Terms & Conditions'),[textCard([
+ [t('খেলা','Play'),t('ন্যায্যভাবে খেলুন। কারচুপি, গেম বা ডেটাবেস বিকৃত করা এবং অন্যকে হয়রানি করা যাবে না।','Play fairly. No cheating, tampering with the game or database, or harassing others.')],
+ [t('কয়েন ও ডায়মন্ড','Coins and diamonds'),t('এগুলো শুধু খেলার ভেতরের পয়েন্ট। টাকা দিয়ে কেনা বা টাকায় বদলানো যায় না।','They are in-game points only. They cannot be bought or exchanged for money.')],
+ [t('নাম ও ছবি','Names and photos'),t('অশ্লীল, আপত্তিকর বা অন্যের পরিচয় ব্যবহার করা নাম ও ছবি দেবেন না।','Do not use obscene or offensive names and photos, or pose as someone else.')],
+ [t('সেবা','Service'),t('গেমটি যেমন আছে তেমনভাবে দেওয়া হচ্ছে। নেটওয়ার্ক বা সার্ভারের সমস্যায় ম্যাচ বা তথ্য হারাতে পারে, এবং গেম যেকোনো সময় বদলাতে পারে।','The game is provided as is. Network or server problems can lose matches or data, and the game may change at any time.')]])]]},
+help(){return[t('সাহায্য','Help & Support'),[textCard([
+ [t('কুইক ম্যাচ হচ্ছে না','Quick Match does not start'),t('দুজনকেই আলাদা Google অ্যাকাউন্টে লগইন করে একই সময়ে খুঁজতে হবে এবং গেমের স্ক্রিনে থাকতে হবে।','Both players need different Google accounts, must search at the same time and stay on the game screen.')],
+ [t('লগইন হচ্ছে না','Login does not work'),t('ফাইল প্রিভিউ নয়, Chrome-এ গেমের লিংক থেকে খুলুন।','Open the game link in Chrome, not a file preview.')],
+ [t('XP যোগ হচ্ছে না','XP is not added'),t('লগইন অবস্থায় ম্যাচ শেষ করতে হবে। প্রতি আধা মিনিটে একটি ম্যাচ গোনা হয়।','Finish the match while logged in. One match is counted per half minute.')],
+ [t('খেলার নিয়ম','How to play'),t('পেছনে টেনে ছেড়ে স্ট্রাইক করুন। প্রতি স্ট্রাইকের জন্য ১৫ সেকেন্ড।','Drag back and release to strike. Each strike has 15 seconds.')]])]]},
+contact(){const c=h('<div></div>');c.append(textCard([[t('যোগাযোগ','Contact Us'),CONTACT_EMAIL||t('যোগাযোগের ঠিকানা এখনো যোগ করা হয়নি।','No contact address has been added yet.')]]));
+ if(CONTACT_EMAIL)c.append(button(t('ঠিকানা কপি করুন','Copy address'),()=>navigator.clipboard.writeText(CONTACT_EMAIL).then(()=>{status=t('কপি হয়েছে।','Copied.');draw()}).catch(()=>{})));
+ return[t('যোগাযোগ','Contact Us'),[c]]},
+delete(){const box=h('<div class="card text"><p></p><input aria-label="DELETE" autocomplete="off" placeholder="DELETE"></div>');
+ box.querySelector('p').textContent=t('অ্যাকাউন্ট, প্রোফাইল, ম্যাচের হিসাব ও লেভেল স্থায়ীভাবে মুছে যাবে। আর ফেরানো যাবে না। ফোনের কয়েন ও গেস্ট প্রোফাইল থাকবে। নিশ্চিত হলে DELETE লিখুন, তারপর আবার লগইন করে পরিচয় প্রমাণ করুন।','Your account, profile, match record and level will be erased for good. This cannot be undone. Coins and the guest profile on this phone stay. Type DELETE, then sign in again to prove it is you.');
+ const inp=box.querySelector('input'),b=button(t('স্থায়ীভাবে মুছুন','Delete permanently'),()=>remove(b),'red');b.disabled=true;inp.oninput=()=>b.disabled=inp.value.trim()!=='DELETE';box.append(b);
+ return[t('অ্যাকাউন্ট মুছুন','Delete Account'),[box]]}};
+
+async function remove(btn){const u=user();if(!u)return;btn.disabled=true;
+ const say=m=>{status=m;const x=root&&root.querySelector('.msg');if(x)x.textContent=m};
+ if(!navigator.onLine){say(t('ইন্টারনেট সংযোগ নেই।','No internet connection.'));btn.disabled=false;return}
+ try{await u.reauthenticateWithPopup(provider(linked()[0])) /* must be the first thing after the tap */}catch(e){say(why(e));btn.disabled=false;return}
+ const uid=u.uid,db=firebase.firestore(),wasReady=C.ready;
+ /* stop every background save, so nothing is recreated while deleting */
+ C.gen++;C.uid=null;C.ready=true;say(t('মোছা হচ্ছে…','Deleting…'));
+ try{const b=db.batch();for(const c of['users','stats','rewards','queue'])b.delete(ref(c,uid));await b.commit()}
+ catch(e){C.uid=uid;C.ready=wasReady;say(why(e));btn.disabled=false;return}
+ try{const col=db.collection('results').doc(uid).collection('m');for(let i=0;i<20;i++){const q=await col.limit(400).get(SERVER);if(!q.docs.length)break;const b=db.batch();for(const d of q.docs)b.delete(col.doc(d.id));await b.commit()}}catch(e){}
+ let gone=true;try{await u.delete()}catch(e){gone=false;await auth.signOut()}
+ delete profiles[uid];saveProfiles();try{localStorage.removeItem(OPEN)}catch(e){}
+ view='main';status=gone?t('আপনার অ্যাকাউন্ট মুছে ফেলা হয়েছে।','Your account has been deleted.'):t('তথ্য মোছা হয়েছে, তবে লগইন অ্যাকাউন্টটি মোছা যায়নি।','Your data was deleted, but the sign-in account could not be removed.');draw()}
+
+function draw(){if(!root)return;const top=root.scrollTop,[title,body]=pages[view]();
+ root.innerHTML=`<div class="hd"><button type="button" aria-label="back">←</button><h2></h2><button type="button" aria-label="close">✕</button></div>`;
+ root.querySelector('h2').textContent=title;const[back,x]=root.querySelectorAll('.hd button');back.onclick=()=>view==='main'?close():go('main');x.onclick=close;
+ const m=h('<div class="msg" role="status"></div>');m.textContent=status;root.append(m,...body);root.scrollTop=top}
+function open(){close();closePanel();root=h('<div id="setx" class="user" role="dialog" aria-label="Settings"></div>');view='main';status='';document.body.append(root);draw();history.pushState({set:1},'')}
+function close(){root&&root.remove();root=null}
+$('lset').onclick=$('pgear').onclick=open;
+/* the phone's back key steps back inside settings first */
+window.SETTINGS_BACK=()=>{if(!root)return false;if(view==='main')close();else{go('main');history.pushState({set:1},'')}return true};
+/* login messages and account changes show up here too */
+new MutationObserver(()=>{if(!root)return;const s=$('authmsg').textContent;if(/হলো না|failed/i.test(s)){const code=(s.match(/auth\/[a-z-]+/)||[''])[0];status=why({code,message:s})}else status='';if(view==='main'||view==='links')draw()}).observe($('authmsg'),{childList:true,characterData:true,subtree:true});
+new MutationObserver(()=>{if(root&&view!=='main'&&view!=='delete'&&!me.uid&&(view==='info'||view==='links'))go('main');else if(root&&view==='main')draw()}).observe($('logout'),{attributes:true});
+})();
+
 if(FIREBASE_CONFIG)loadAuth().catch(()=>{});
 reset();requestAnimationFrame(loop);
 if(location.hash.length===7)friend();
