@@ -160,7 +160,7 @@ body.match #dock{justify-content:center;gap:18px;margin-top:2px}
 body.match #dock button{width:46px;height:46px;font-size:21px}
 </style>
 <main>
-<h1>Carrom Board <small style="font-size:13px">ভার্সন ২৮</small></h1>
+<h1>Carrom Board <small style="font-size:13px">ভার্সন ২৯</small></h1>
 <section id="home" class="big">
 <button id="gear">⚙️ সেটিংস</button>
 <div class="net" id="set"><b>সেটিংস</b>
@@ -326,9 +326,9 @@ function wake(){try{ac=ac||new AudioContext();ac.resume()}catch(e){}}
 cv.onpointerdown=e=>{wake();if(state!=='aim'||!myTurn())return;const p=pt(e);drag={x0:p.x,y0:p.y,x:p.x,y:p.y};cv.setPointerCapture(e.pointerId)};
 cv.onpointermove=e=>{if(drag)Object.assign(drag,pt(e))};
 cv.onpointerup=()=>{if(!drag)return;const a=aim();drag=null;if(state!=='aim'||a.p<.08)return;
- if(!free(striker.x,striker.y,SR)){say('স্ট্রাইকার গুটির ওপর আছে, একটু সরান।');return}if(online==='guest'){send({t:'shoot',dx:a.dx,dy:a.dy,p:a.p});state='wait'}else fire(a.dx,a.dy,a.p)};
+ if(!free(striker.x,striker.y,SR)){say('স্ট্রাইকার গুটির ওপর আছে, একটু সরান।');return}if(online==='guest'){send({t:'shoot',x:striker.x,dx:a.dx,dy:a.dy,p:a.p});state='wait'}else fire(a.dx,a.dy,a.p)};
 cv.onpointercancel=()=>drag=null;
-$('pos').oninput=e=>{if(state!=='aim'||!myTurn())return;if(online==='guest'){striker.x=1000-e.target.value;send({t:'pos',x:striker.x})}else{striker.x=+e.target.value;sync(true)}};
+$('pos').oninput=e=>{if(state!=='aim'||!myTurn())return;if(online==='guest'){striker.x=1000-e.target.value;sendPos()}else{striker.x=+e.target.value;sendPos()}};
 $('mode').onchange=e=>{mode=+e.target.value;wins=[0,0];reset()};
 $('new').onclick=()=>{wake();if(window.N&&N.quick)return N.leave();if(cur==='bot')startBot(mode);else if(online==='guest')send({t:'new'});else reset()};
 $('guide').onclick=e=>{guide=!guide;e.target.textContent='নিশানা রেখা: '+(guide?'চালু':'বন্ধ')};
@@ -340,9 +340,20 @@ function loop(t){acc+=Math.min(.05,(t-last)/1000||0);last=t;
   if(r.hit>250)beep(500+Math.random()*200,Math.min(.2,r.hit/9000));
   if(!r.moving)settle()}
  if(state==='move')sync()
- draw();requestAnimationFrame(loop)}
+ glide();draw();requestAnimationFrame(loop)}
 
 /* ---- online: peer to peer, host runs the game ---- */
+let hudKey='',lastState=0,gap=50,posAt=0,posTimer=0;
+function sendPos(){const now=performance.now();clearTimeout(posTimer);
+ if(now-posAt<33){posTimer=setTimeout(sendPos,33);return}
+ posAt=now;if(state==='aim'&&myTurn())send({t:'pos',x:striker.x})}
+/* move there over about the time between two updates, instead of jumping */
+function slide(b,x,y,time){b.to={x0:b.x,y0:b.y,x,y,t:performance.now(),d:time||60}}
+function follow(prev,x,y,out,c){const b={...body(x,y,c),out};
+ if(prev&&prev.c===c&&!prev.out&&!out&&Math.hypot(prev.x-x,prev.y-y)<350){b.x=prev.x;b.y=prev.y;slide(b,x,y,gap)}
+ return b}
+function glide(){if(!online||!striker)return;const now=performance.now();
+ for(const b of[...coins,striker]){const g=b.to;if(!g)continue;const k=Math.min(1,(now-g.t)/g.d);b.x=g.x0+(g.x-g.x0)*k;b.y=g.y0+(g.y-g.y0)*k;if(k===1)delete b.to}}
 /* try several sources for the connection library */
 const LIBS=['https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js','https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js','https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js'];
 let libJob;
@@ -357,19 +368,22 @@ function sync(force){if(online!=='host'||!conn||!conn.open||!coins||!striker)ret
 function chat(i,text){const side=i===(online==='guest'?1:0)?0:1,box=$('w'+side),p=document.createElement('div');box.querySelector('.bubble')?.remove();p.className='bubble';p.textContent=String(text).slice(0,200);box.append(p);setTimeout(()=>p.remove(),4000)}
 function onData(m){if(!m||typeof m!=='object')return;
  N.seen();if(m.t==='ping')return;if(m.t==='bye')return N.bye();
+ if(m.t==='pos'){if(state==='aim'&&Number.isFinite(m.x)&&turn===(online==='host'?1:0))slide(striker,Math.max(225,Math.min(775,m.x)),striker.y);return}
  if(m.t==='chat')return chat(online==='host'?1:0,m.text);
  if(online==='host'){
   if(m.t==='hello'){if(N.started)return;names[1]=String(m.name||'').slice(0,16)||'বন্ধু';N.peerInfo(1,m);send({t:'welcome',...N.me()});N.begin(1);wins=[0,0];reset()}
   else if(m.t==='back')sync(true);
   else if(m.t==='new'){if(state==='over')reset()}
   else if(turn===1&&state==='aim'){
-   if(m.t==='pos'&&Number.isFinite(m.x)){striker.x=Math.max(225,Math.min(775,m.x));sync(true)}
-   if(m.t==='shoot'&&[m.dx,m.dy,m.p].every(Number.isFinite)){const l=Math.hypot(m.dx,m.dy);if(l&&free(striker.x,striker.y,SR))fire(m.dx/l,m.dy/l,Math.max(.08,Math.min(1,m.p)));else sync(true)}}
+      if(m.t==='shoot'&&[m.dx,m.dy,m.p].every(Number.isFinite)){delete striker.to;if(Number.isFinite(m.x))striker.x=Math.max(225,Math.min(775,m.x));const l=Math.hypot(m.dx,m.dy);if(l&&free(striker.x,striker.y,SR))fire(m.dx/l,m.dy/l,Math.max(.08,Math.min(1,m.p)));else sync(true)}}
  }else if(m.t==='welcome'){names[0]=String(m.name||'').slice(0,16)||'হোস্ট';N.peerInfo(0,m);N.begin(0)}
  else if(m.t==='state'){
+  const at=performance.now();gap=Math.max(40,Math.min(140,(at-lastState)*1.15));lastState=at;
   const newTurn=turn!==m.turn||state!==m.state;
-  coins=m.c.map(([x,y,o,c])=>({...body(x,y,c),out:!!o}));striker={...body(m.s[0],m.s[1],'s'),out:!!m.s[2]};
-  ({turn,state,debt,queen,pending,wins,names,winner}=m);turnLeft=m.tl;hud();$('msg').textContent=m.msg;if(newTurn)news(m.msg);
+  const was=coins||[],old=striker,keep=!newTurn&&m.state==='aim'&&m.turn===1&&old;
+  coins=m.c.map(([x,y,o,c],i)=>follow(was[i],x,y,!!o,c));striker=follow(old,keep?old.x:m.s[0],m.s[1],!!m.s[2],'s');
+  ({turn,state,debt,queen,pending,wins,names,winner}=m);turnLeft=m.tl;
+  const key=JSON.stringify([turn,state,debt,queen,pending,wins,names,coins.map(b=>b.out?1:0)]);if(key!==hudKey){hudKey=key;hud()}$('msg').textContent=m.msg;if(newTurn)news(m.msg);
   $('pos').disabled=!(myTurn()&&state==='aim');if(newTurn&&myTurn())$('pos').value=1000-striker.x}}
 function connected(c){conn=c;$('table').hidden=false;scrollTo(0,0);$('chat').hidden=false;document.body.classList.add('match');$('mic').hidden=$('ear').hidden=$('f').hidden=false;$('mic').textContent='🔇';hud();
  N.wire(c)}
@@ -1190,7 +1204,7 @@ $('glogin').onclick=()=>login('g');$('flogin').onclick=()=>login('f');
 $('logout').onclick=()=>auth&&auth.signOut();
 /* ---- settings screen ---- */
 (function(){
-const VERSION='28',CONTACT_EMAIL=''; /* put the public support address here */
+const VERSION='29',CONTACT_EMAIL=''; /* put the public support address here */
 const t=(bn_,en)=>lang==='bn'?bn_:en,read=k=>{try{return localStorage.getItem(k)}catch(e){return null}},write=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const P={user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>',link:'<path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 00-5.7 0l-3 3A4 4 0 0011 18.7l1-1"/>',
  logout:'<path d="M10 4H5v16h5"/><path d="M14 8l4 4-4 4M18 12H9"/>',globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/>',
