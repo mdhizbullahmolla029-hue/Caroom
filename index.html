@@ -202,7 +202,7 @@ body.match #dock{justify-content:center;gap:18px;margin-top:2px}
 body.match #dock button{width:46px;height:46px;font-size:21px}
 </style>
 <main>
-<h1>Carrom Board <small style="font-size:13px">ভার্সন ৫৬</small></h1>
+<h1>Carrom Board <small style="font-size:13px">ভার্সন ৫৭</small></h1>
 <section id="home" class="big">
 <button id="gear">⚙️ সেটিংস</button>
 <div class="net" id="set"><b>সেটিংস</b>
@@ -2548,6 +2548,10 @@ function draw(){if(!box)return;const w=today().w,grid=el_('div','grid');
   card.append(el_('div','amt','🪙 '+num(coins)),el_('span','tag',done?T('শেষ','Done'):ready?'Available':T('এখন এড নেই','No ad now')),el_('p','',T('ভিডিও ','Videos ')+num(w[i])+'/'+num(need)),btn);grid.append(card)});
  box.replaceChildren(el_('h3','','🎁 Free Coins'),el_('p','',note||T('ভিডিও দেখে ফ্রি কয়েন নিন','Watch videos for free coins')),grid,
   el_('div','foot',T('প্রতিটা ঘর দিনে একবার','Each card once a day')))}
+const badge=el_('i','fcn user');$('lfree').append(badge);
+function count(){const day=new Date().toDateString(),w=me.ads&&me.ads.day===day&&me.ads.w,n=STEPS.filter((s,i)=>!w||w[i]<s[1]).length,t=num(n);
+ if(badge.textContent!==t)badge.textContent=t;badge.hidden=!n}
+count();setInterval(count,1000);
 $('lfree').onclick=()=>{
  /* the daily 100 coin gift stays as before */
  const day=new Date().toDateString();note='';if(me.day!==day){me.day=day;me.coins+=100;save();home();note=T('🎁 আজকের উপহার: ১০০ কয়েন পেলেন।','🎁 Daily gift: you got 100 coins.')}
@@ -2579,12 +2583,21 @@ const seg=['#e8362f','#ffb31a','#2fae4c','#1f8fe0','#8f3fd0','#ff6a1a','#12b5a5'
 const at=(a,r)=>(50+r*Math.cos(a)).toFixed(2)+' '+(50+r*Math.sin(a)).toFixed(2);
 const wheel=`<svg class="hic wh" viewBox="0 0 100 100" aria-hidden="true"><g class="whr"><circle cx="50" cy="50" r="46" fill="#e9b23c" stroke="#7a4f0c" stroke-width="2"/>${seg.map((c,i)=>`<path d="M50 50L${at(i*Math.PI/4,40)}A40 40 0 0 1 ${at((i+1)*Math.PI/4,40)}Z" fill="${c}" stroke="#fff4c8" stroke-width="1.2"/><circle cx="${at((i+.5)*Math.PI/4,28).split(' ')[0]}" cy="${at((i+.5)*Math.PI/4,28).split(' ')[1]}" r="3.6" fill="#fff" opacity=".9"/>`).join('')}${[...Array(12)].map((_,i)=>`<circle cx="${at(i*Math.PI/6,43).split(' ')[0]}" cy="${at(i*Math.PI/6,43).split(' ')[1]}" r="2" fill="#fff8d8"/>`).join('')}</g>
 <circle cx="50" cy="50" r="10" fill="#ffd45a" stroke="#7a4f0c" stroke-width="2.5"/><circle cx="47" cy="47" r="3" fill="#fff8" /><path d="M50 19L41 1h18z" fill="#ff3b30" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/></svg>`;
-const gift=`<svg class="hic gf" viewBox="0 0 100 100" aria-hidden="true"><ellipse class="gfs" cx="50" cy="94" rx="32" ry="5" fill="#0008"/><g class="gfj">
-<rect x="20" y="48" width="60" height="44" rx="5" fill="#d7232b"/><rect x="20" y="48" width="60" height="9" fill="#0004"/><rect x="43" y="48" width="14" height="44" fill="#ffc933"/><rect x="24" y="60" width="6" height="26" rx="3" fill="#fff" opacity=".22"/>
-<g class="gfl"><rect x="14" y="34" width="72" height="17" rx="5" fill="#f4434a" stroke="#a5141c" stroke-width="1.5"/><rect x="43" y="34" width="14" height="17" fill="#ffd95c"/><path d="M50 34C36 8 14 22 30 32c5 3 12 3 20 2zM50 34c14-26 36-12 20-2-5 3-12 3-20 2z" fill="#ffd23f" stroke="#c98a0c" stroke-width="2"/><circle cx="50" cy="33" r="6" fill="#ffb31a"/></g></g>
-<g class="gft" fill="#ffe27a"><path d="M14 20l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/><path d="M86 14l2.4 5.6L94 22l-5.6 2.4L86 30l-2.4-5.6L78 22l5.6-2.4z"/></g></svg>`;
+const star5=r=>[...Array(10)].map((_,i)=>{const a=-Math.PI/2+i*Math.PI/5,d=i%2?r*.45:r;return(50+d*Math.cos(a)).toFixed(1)+','+(50+d*Math.sin(a)).toFixed(1)}).join(' ');
+/* bubble: x, y, radius, drift, seconds, delay */
+const bubbles=[[14,48,8,-14,2.1,0],[87,42,7,13,1.8,.5],[32,18,5.5,-7,1.6,.9],[69,20,9,9,2.4,1.2],[8,72,5,-10,1.9,1.5],[93,68,6,10,2.2,.2],[50,11,6.5,3,2,1.7]];
+const coinArt=`<svg class="hic fc" viewBox="0 0 100 100" aria-hidden="true"><defs>
+<linearGradient id="fcR" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff6b8"/><stop offset=".4" stop-color="#ffc61a"/><stop offset=".65" stop-color="#d98c06"/><stop offset="1" stop-color="#ffe06a"/></linearGradient>
+<radialGradient id="fcF" cx=".38" cy=".32" r=".8"><stop offset="0" stop-color="#fff3a0"/><stop offset=".55" stop-color="#ffc21c"/><stop offset="1" stop-color="#e08a00"/></radialGradient>
+<radialGradient id="fcB" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#fffef0"/><stop offset=".45" stop-color="#ffdf5a"/><stop offset="1" stop-color="#e9a100" stop-opacity=".75"/></radialGradient></defs>
+<ellipse class="fcd" cx="50" cy="95" rx="28" ry="4.5" fill="#0008"/>
+<g class="fcj"><g class="fcs"><circle cx="50" cy="55" r="36" fill="#9a5b00"/><circle cx="50" cy="52" r="36" fill="url(#fcR)" stroke="#8a5200" stroke-width="1.5"/>
+<circle cx="50" cy="52" r="29" fill="url(#fcF)" stroke="#b86f00" stroke-width="2.5"/><circle cx="50" cy="52" r="22" fill="none" stroke="#fff0a8" stroke-width="2" stroke-dasharray="2.5 3.5"/>
+<circle cx="50" cy="52" r="17" fill="none" stroke="#b86f00" stroke-width="2.5"/><polygon points="${star5(13)}" transform="translate(0 2)" fill="#fffbe0" stroke="#b86f00" stroke-width="1.8" stroke-linejoin="round"/>
+<path d="M28 42c4-9 12-14 22-15" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".75"/></g></g>
+${bubbles.map(([x,y,r,dx,t,d])=>`<circle class="fcu" cx="${x}" cy="${y}" r="${r}" fill="url(#fcB)" stroke="#fffbe0" stroke-width="1.8" style="--dx:${dx}px;animation-duration:${t}s;animation-delay:${d}s"/>`).join('')}</svg>`;
 const hand=`<i class="tapf" aria-hidden="true"><i></i><svg viewBox="0 0 64 72"><path d="M20 6c4-2 8 0 9 4l6 20 2-1c3-1 6 0 7 3 3-2 7 0 8 3 4-1 7 1 8 5l3 14c1 9-4 15-12 17l-9 2c-8 1-13-2-18-9L11 48c-3-4 2-10 7-7l7 6-10-32c-1-4 1-8 5-9z" fill="#ffd2a6" stroke="#5a2d12" stroke-width="3" stroke-linejoin="round"/><path d="M37 29l3 10M44 32l3 10" stroke="#c98d63" stroke-width="2.5" stroke-linecap="round" fill="none"/><path d="M19 11c2-1 4 0 5 2l1 4" stroke="#fff" stroke-width="3" stroke-linecap="round" fill="none"/></svg></i>`;
-for(const[id,art]of[['lbot',robot],['lspin',wheel],['lfree',gift]]){const b=$(id).querySelector('b');b.innerHTML=art}
+for(const[id,art]of[['lbot',robot],['lspin',wheel],['lfree',coinArt]]){const b=$(id).querySelector('b');b.innerHTML=art}
 $('lgm').insertAdjacentHTML('beforeend',hand);
 const st=document.createElement('style');st.textContent=`
 #lob .side button{width:84px;background:none!important;border:0!important;box-shadow:none!important;padding:0;color:#fff;text-shadow:0 1px 3px #000,0 0 8px #000}
@@ -2603,6 +2616,17 @@ const st=document.createElement('style');st.textContent=`
 @keyframes rbC{50%{opacity:.35}}
 .whr{transform-origin:50px 50px;animation:whR 3.2s linear infinite}
 @keyframes whR{to{transform:rotate(360deg)}}
+.fc{width:66px;height:66px}
+.fcj{transform-origin:50px 91px;animation:fcJ 1.8s ease-in-out infinite}
+.fcs{transform-origin:50px 53px;animation:fcS 1.8s linear infinite}
+.fcd{transform-origin:50px 95px;animation:fcD 1.8s ease-in-out infinite}
+.fc .fcu{opacity:0;animation:fcU 2s ease-out infinite}
+@keyframes fcJ{0%,72%,100%{transform:none}10%{transform:scale(1.1,.88)}36%{transform:translateY(-18px) scale(.96,1.05)}62%{transform:scale(1.1,.9)}}
+@keyframes fcS{0%,14%{transform:none}25%{transform:scaleX(.12)}36%{transform:scaleX(-1)}47%{transform:scaleX(-.12)}58%,100%{transform:none}}
+@keyframes fcD{36%{transform:scale(.62);opacity:.5}}
+@keyframes fcU{0%{opacity:0;transform:none}15%{opacity:1}100%{opacity:0;transform:translate(var(--dx),-36px)}}
+#lfree{position:relative}.fcn{position:absolute;right:10px;top:-2px;min-width:22px;height:22px;padding:0 4px;box-sizing:border-box;border-radius:11px;background:linear-gradient(#ff5a4a,#c4100c);border:2px solid #fff;color:#fff;font:800 13px/18px "Hind Siliguri",sans-serif;font-style:normal;text-shadow:none}
+.fcn[hidden]{display:none}
 .gfj{transform-origin:50px 92px;animation:gfJ 1.6s ease-in-out infinite}
 .gfl{transform-origin:50px 50px;animation:gfL 1.6s ease-in-out infinite}
 .gfs{transform-origin:50px 94px;animation:gfS 1.6s ease-in-out infinite}
