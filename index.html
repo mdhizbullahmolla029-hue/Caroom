@@ -202,7 +202,7 @@ body.match #dock{justify-content:center;gap:18px;margin-top:2px}
 body.match #dock button{width:46px;height:46px;font-size:21px}
 </style>
 <main>
-<h1>Carrom Board <small style="font-size:13px">ভার্সন ৫৪</small></h1>
+<h1>Carrom Board <small style="font-size:13px">ভার্সন ৫৬</small></h1>
 <section id="home" class="big">
 <button id="gear">⚙️ সেটিংস</button>
 <div class="net" id="set"><b>সেটিংস</b>
@@ -2710,14 +2710,14 @@ const within=(p,t)=>Promise.race([p,new Promise((ok,no)=>setTimeout(()=>no({code
 
 const page=document.createElement('div');page.id='luck';page.hidden=true;page.className='user';
 page.innerHTML=`<div class="lkbg"></div><div class="lkin">
-<header><button class="lkback" type="button"></button><div class="lkrib"><i>👑</i><h2></h2></div></header>
-<div class="lktime" role="status"><span>⏱</span><div><small></small><b></b></div></div>
-<canvas class="lkcv" aria-label="Luck Shot board"></canvas>
+<header><button class="lkback" type="button"></button>
+<div class="lktime" role="status"><svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="lkg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe88a"/><stop offset="1" stop-color="#e08a0c"/></linearGradient></defs><path d="M5 15C3 9 10 3 16 6Z" fill="url(#lkg)"/><path d="M43 15C45 9 38 3 32 6Z" fill="url(#lkg)"/><path d="M13 39l-4 6M35 39l4 6" stroke="url(#lkg)" stroke-width="4" stroke-linecap="round"/><rect x="21" y="3" width="6" height="7" rx="2" fill="url(#lkg)"/><circle cx="24" cy="26" r="18" fill="url(#lkg)"/><circle cx="24" cy="26" r="13.5" fill="#fffaf0"/><path d="M24 14.5v3M24 34.5v3M12.5 26h3M32.5 26h3" stroke="#8a5200" stroke-width="2" stroke-linecap="round"/><path d="M24 26l6 4" stroke="#3a2200" stroke-width="3" stroke-linecap="round"/><path class="lkhand" d="M24 26V17" stroke="#e0261b" stroke-width="2.2" stroke-linecap="round"/><circle cx="24" cy="26" r="2.4" fill="#3a2200"/></svg><div><small></small><b></b></div></div></header>
+<div class="lkboard"><canvas class="lkcv" aria-label="Luck Shot board"></canvas>
+<div class="lkdim" hidden><button class="lkad" type="button"><i class="lkplay"></i><b></b><small></small><span class="lkpips"><i></i><i></i></span><em></em></button></div></div>
 <div class="lkpow"><span></span><div><i></i></div></div>
 <input class="lkpos" type="range" min="225" max="775" value="500">
 <p class="lkmsg" role="status"></p>
 <button class="lkgo" type="button"></button>
-<button class="lkad" type="button"><span>🎬</span><div><b></b><small></small></div></button>
 </div><div class="lkwin" hidden><div class="lkcard"><i class="lkrays"></i><h3></h3><div class="lkgot"></div><button type="button"></button></div><div class="lkconf"></div></div>`;
 document.body.append(page);
 const q=s=>page.querySelector(s),cvs=q('.lkcv'),g=cvs.getContext('2d'),pos=q('.lkpos'),goBtn=q('.lkgo'),adBtn=q('.lkad');
@@ -2730,7 +2730,7 @@ const freeReady=()=>!!D&&now()>=freeAt();
 
 /* the coin's starting place comes from the spin number, so reopening cannot change it */
 function setTable(){const n=(D?D.n+(D.open?0:1):1),r=k=>{const v=Math.sin(n*97.13+k*41.7)*43758.5453;return v-Math.floor(v)};
- coin={...body(385+r(1)*230,722+r(2)*24,'g')};hit=body(+pos.value,835,'s');phase='idle';drag=aimA=null}
+ coin={...body(385+r(1)*230,722+r(2)*24,'g')};hit=body(+pos.value,835,'s');hit.r=46;phase='idle';drag=aimA=null}
 
 /* ---------- database ---------- */
 async function read(u){const s=await within(spinRef(u).get({source:'server'}));if(!s.exists)return null;const d=s.data();gems=d.gems;gemsFor=u;const l=local(u);l.gems=d.gems;local(u,l);return d}
@@ -2744,7 +2744,7 @@ async function load(){status='load';note='';D=null;U=uid();draw();
   await refresh();await settlePending();status='ready';setTable()}
  catch(e){status='error';note=e&&e.code==='permission-denied'?T('ডাটাবেসের নতুন নিয়ম এখনো বসানো হয়নি।','The new database rules are not in place yet.'):T('সার্ভারে পৌঁছানো যাচ্ছে না। ইন্টারনেট দেখে আবার চেষ্টা করুন।','Cannot reach the server. Check your internet and try again.')}
  draw()}
-async function start(){if(busy||status!=='ready'||D.open)return;const extra=!freeReady();if(extra&&D.ads<2)return;
+async function start(){if(busy||status!=='ready'||D.open||page.hidden)return;const extra=!freeReady();if(extra&&D.ads<2)return;
  busy=true;note='';draw();
  try{await within(spinRef(U).update(extra?{ads:0,open:true,n:D.n+1,at:TS()}:{lastFree:TS(),open:true,n:D.n+1,at:TS()}));await refresh();setTable()}
  catch(e){note=T('শট শুরু হলো না। আবার চেষ্টা করুন।','Could not start the shot. Try again.');try{await refresh()}catch(x){}}
@@ -2799,25 +2799,23 @@ async function watched(){busy=true;try{await within(spinRef(U).update({ads:D.ads
 /* ---------- screen text ---------- */
 const clock=s=>[s/3600|0,(s/60|0)%60,s%60].map(x=>(lang==='bn'?bn(x<10?'0'+x:x):String(x).padStart(2,'0'))).join(':');
 function draw(){if(page.hidden)return;const rd=status==='ready';
- q('h2').textContent=T('লাক শট','Luck Shot');q('.lkback').textContent=T('← হোম','← Home');q('.lkpow span').textContent=T('জোর','Power');
- const free=rd&&freeReady(),open=rd&&D.open,t=q('.lktime');
- t.hidden=!rd;t.classList.toggle('on',free);
- if(rd){t.querySelector('small').textContent=free?T('ফ্রি শট','Free shot'):T('পরের ফ্রি শট','Next free shot in');t.querySelector('b').textContent=free?T('তৈরি আছে!','Ready!'):clock(Math.ceil((freeAt()-now())/1000))}
- let label,on=true;
- if(status==='login')label=T('Google দিয়ে লগইন করুন','Log in with Google');
- else if(status==='load'){label=T('লোড হচ্ছে…','Loading…');on=false}
- else if(status==='error')label=T('আবার চেষ্টা করুন','Try again');
- else if(open){label=phase==='idle'?T('👆 বোর্ডে টেনে ছাড়ুন','👆 Pull on the board and release'):'…';on=false}
- else if(free)label=T('▶ শট নিন (ফ্রি)','▶ Take shot (free)');
- else if(D.ads>=2)label=T('▶ অতিরিক্ত শট নিন','▶ Take extra shot');
- else{label=T('ফ্রি শট শেষ','Free shot used');on=false}
- goBtn.textContent=label;goBtn.disabled=!on||busy;goBtn.classList.toggle('pulse',on&&!busy&&rd);
- adBtn.hidden=!(rd&&!open&&!free&&D.ads<2);
- if(!adBtn.hidden){adBtn.disabled=!show||busy;adBtn.classList.toggle('ready',!!show);
-  adBtn.querySelector('b').textContent=show?T('বিজ্ঞাপন দেখুন','Watch Ad'):T('এখন বিজ্ঞাপন নেই','No ad right now');
-  adBtn.querySelector('small').textContent=num(D.ads)+'/'+num(2)+' · '+T('২টা দেখলে একটা শট','2 ads = 1 shot')}
- pos.disabled=!(open&&phase==='idle');
- q('.lkmsg').textContent=note||(status==='login'?T('লগইন করলে প্রতি ২৪ ঘণ্টায় একটা ফ্রি শট পাবেন।','Log in to get one free shot every 24 hours.'):open&&phase==='idle'?T('সোনালি গুটিটা মাঝের রিংয়ে থামান!','Stop the golden coin inside the rings!'):'')}
+ q('.lkback').textContent=T('← হোম','← Home');q('.lkpow span').textContent=T('জোর','Power');
+ const open=rd&&D.open,flying=phase==='move'||phase==='saving',due=rd&&!open&&(freeReady()||D.ads>=2),ready=open&&phase==='idle',t=q('.lktime');
+ t.hidden=!rd;t.classList.toggle('on',ready||due);
+ if(rd){t.querySelector('small').textContent=ready||due?T('আপনার শট','Your shot'):T('পরের ফ্রি শট','Next free shot in');t.querySelector('b').textContent=ready||due?T('তৈরি আছে!','Ready!'):clock(Math.max(0,Math.ceil((freeAt()-now())/1000)))}
+ const retry=due&&!!note&&!busy;
+ goBtn.hidden=!(status==='login'||status==='error'||retry);
+ goBtn.textContent=status==='login'?T('Google দিয়ে লগইন করুন','Log in with Google'):T('আবার চেষ্টা করুন','Try again');
+ const need=rd&&!open&&!due&&!flying;
+ q('.lkdim').hidden=adBtn.hidden=!need;
+ if(need){adBtn.disabled=!show||busy;adBtn.classList.toggle('ready',!!show);
+  adBtn.querySelector('b').textContent=T('এড দেখে শট দিন','Watch ads, take a shot');
+  adBtn.querySelectorAll('.lkpips i').forEach((p,i)=>p.classList.toggle('on',i<D.ads));
+  adBtn.querySelector('small').textContent=T('ফ্রি শট শেষ। ২টা এড = ১টা শট','Free shot used. 2 ads = 1 shot');
+  adBtn.querySelector('em').textContent=num(D.ads)+'/'+num(2)+(show?'':' · '+T('এখন বিজ্ঞাপন নেই','no ad right now'))}
+ pos.disabled=!ready;
+ q('.lkmsg').textContent=note||(status==='login'?T('লগইন করলে প্রতি ২৪ ঘণ্টায় একটা ফ্রি শট পাবেন।','Log in to get one free shot every 24 hours.'):status==='load'?T('লোড হচ্ছে…','Loading…'):ready?T('👆 বোর্ডে টেনে ছাড়ুন, সোনালি গুটিটা রিংয়ে থামান!','👆 Pull on the board and release. Stop the gold coin in the rings!'):'');
+ if(due&&!note&&!busy&&!flying&&q('.lkwin').hidden)setTimeout(start,0)}
 
 /* ---------- the 3D board ---------- */
 const TH=0,CO=Math.cos(TH),SI=Math.sin(TH),F=1700;let W=0,H=0,S=1,CY=0;
@@ -2829,32 +2827,50 @@ function poly(pts,fill,h){g.beginPath();pts.forEach((p,i)=>{const a=P(p[0],p[1],
 const circ=(x,y,r)=>{const o=[];for(let i=0;i<64;i++){const t=i*Math.PI/32;o.push([x+r*Math.cos(t),y+r*Math.sin(t)])}return o};
 function ringP(x,y,r,color,w,h){poly(circ(x,y,r),null,h);g.strokeStyle=color;g.lineWidth=w*S;g.stroke()}
 function lineP(a,b,color,w){const p=P(...a),r=P(...b);g.beginPath();g.moveTo(p[0],p[1]);g.lineTo(r[0],r[1]);g.strokeStyle=color;g.lineWidth=w*S;g.stroke()}
-function piece3(b,top,side,rim,h){const flat=circ(b.x,b.y,b.r);poly(circ(b.x+7,b.y+9,b.r*1.04),'#3a1a0055',0);for(let z=0;z<h;z+=3)poly(flat,side,z);
- poly(flat,top,h);g.strokeStyle=rim;g.lineWidth=3*S;g.stroke();ringP(b.x,b.y,b.r*.66,rim,3,h)}
+function piece3(b,top,side,rim,h){const flat=circ(b.x,b.y,b.r);poly(circ(b.x+7,b.y+10,b.r*1.06),'#0006',0);
+ poly(flat,side,0);poly(circ(b.x,b.y-3,b.r*.93),top,0);ringP(b.x,b.y,b.r-2,rim,5,0);ringP(b.x,b.y-3,b.r*.62,rim,4,0)}
+function star(x,y,r,fill,rot,n,k){const p=[];n=n||5;for(let i=0;i<n*2;i++){const a=(rot||0)-Math.PI/2+i*Math.PI/n,d=i%2?r*(k||.45):r;p.push([x+d*Math.cos(a),y+d*Math.sin(a)])}poly(p,fill)}
+function box(x,y,w,rad,fill){const a=P(x,y),d=w*S;g.beginPath();g.roundRect(a[0],a[1],d,d,rad*S);if(fill){g.fillStyle=fill;g.fill()}}
+const edge=(color,w)=>{g.strokeStyle=color;g.lineWidth=w*S;g.stroke()};
+const grad=(x,y,r0,r1,stops)=>{const c=P(x,y),gr=g.createRadialGradient(c[0],c[1],r0*S,c[0],c[1],r1*S);stops.forEach((s,i)=>gr.addColorStop(i/(stops.length-1),s));return gr};
+const gold=()=>{const gr=g.createLinearGradient(0,0,W,H);['#fff1a8','#e9a81c','#fff1a8','#b8730a','#ffe27a'].forEach((c,i)=>gr.addColorStop(i/4,c));return gr};
 function scene(t){size();g.clearRect(0,0,W,H);
- const out=[[-52,-52],[1052,-52],[1052,1052],[-52,1052]];
- {const gr=g.createLinearGradient(0,0,W,H);gr.addColorStop(0,'#8e3f1c');gr.addColorStop(.5,'#5e2309');gr.addColorStop(1,'#7c3415');poly(out,gr)}
- poly([[-40,-40],[1040,-40],[1040,1040],[-40,1040]]);g.strokeStyle='#e8a35c66';g.lineWidth=3*S;g.stroke();
- {const gr=g.createRadialGradient(W/2,CY,10,W/2,CY,W*.62);gr.addColorStop(0,'#ffe0a6');gr.addColorStop(1,'#e0a457');poly([[0,0],[1000,0],[1000,1000],[0,1000]],gr)}
- g.strokeStyle='#2b120455';g.lineWidth=5*S;g.stroke();
- for(let y=40;y<1000;y+=61)lineP([0,y],[1000,y+((y*7)%23)-11],'#a8682a22',3);
- /* base lines and corner arrows */
- for(let s=0;s<4;s++){const R4=(x,y)=>{for(let i=0;i<s;i++)[x,y]=[1000-y,x];return[x,y]};
-  lineP(R4(190,818),R4(810,818),'#4a1d08',5);lineP(R4(190,852),R4(810,852),'#4a1d08',3);
-  for(const x of[190,810]){const c=R4(x,835);poly(circ(c[0],c[1],18),'#d42a1e');ringP(c[0],c[1],18,'#4a1d08',3)}
-  lineP(R4(96,904),R4(245,755),'#4a1d08',3)}
- /* three glowing rings */
  const glow=.75+.25*Math.sin(t/420);
- [[RINGS[2],'#1f9d3a','#3dff7a22'],[RINGS[1],'#f07a10','#ffa62b30'],[RINGS[0],'#e01b1b','#ff3b3b40']].forEach(([r,col,fill])=>{poly(circ(500,500,r),fill);g.save();g.shadowColor=col;g.shadowBlur=26*S*glow*2;ringP(500,500,r,col,9);g.restore();ringP(500,500,r-9,'#fff6',2)});
- for(const p of[[44,44],[956,44],[44,956],[956,956]]){poly(circ(p[0],p[1],58),'#c98a3c');poly(circ(p[0],p[1],49),'#150903');ringP(p[0],p[1],49,'#000',5)}
+ /* purple and gold frame with running light bulbs */
+ box(-552+500,-552+500,1104,66,gold());box(-40,-40,1080,56,grad(500,500,300,760,['#7b2bd6','#5a16ad','#2b0762']));
+ box(-4,-4,1008,26,gold());
+ const beat=t/260|0;
+ for(let s=0,k=0;s<4;s++)for(let i=0;i<9;i++,k++){const d=100+i*100,[x,y]=[[d,-23],[1023,d],[1000-d,1023],[-23,1000-d]][s],on=(k+beat)%3===0;
+  if(on){const c=P(x,y),gr=g.createRadialGradient(c[0],c[1],0,c[0],c[1],30*S);gr.addColorStop(0,'#fff6b0cc');gr.addColorStop(1,'#ffd23f00');g.fillStyle=gr;g.fillRect(c[0]-30*S,c[1]-30*S,60*S,60*S)}
+  poly(circ(x,y,11),on?'#fffbe0':'#d9a53a');ringP(x,y,11,'#5a2d00',2)}
+ for(const[x,y]of[[-16,-16],[1016,-16],[1016,1016],[-16,1016]])star(x,y,20,'#ffe27a',t/1400);
+ /* night-blue playing surface with a slowly turning sunburst */
+ box(6,6,988,20,grad(500,500,20,700,['#3d5bd9','#25298f','#120c4a']));
+ g.save();box(6,6,988,20);g.clip();
+ for(let i=0;i<24;i+=2){const a=i*Math.PI/12+t/9000,b=a+Math.PI/12;poly([[500,500],[500+760*Math.cos(a),500+760*Math.sin(a)],[500+760*Math.cos(b),500+760*Math.sin(b)]],'#ffffff10')}
+ g.restore();
+ [[150,330],[205,610],[120,520],[860,390],[800,620],[885,545],[370,130],[640,150],[500,95],[300,915],[705,915],[330,250],[690,262]].forEach(([x,y],i)=>{const w=.35+.65*Math.abs(Math.sin(t/600+i*1.7));g.globalAlpha=w;star(x,y,9+6*w,'#fff3b0',0,4,.28);g.globalAlpha=1});
+ /* four-leaf clovers for luck */
+ for(const[x,y]of[[195,195],[805,195],[195,805],[805,805]]){for(let i=0;i<4;i++){const a=Math.PI/4+i*Math.PI/2;poly(circ(x+17*Math.cos(a),y+17*Math.sin(a),17),'#35d071')}poly(circ(x,y,9),'#0f7a3a')}
+ /* golden base lines */
+ for(let s=0;s<4;s++){const R4=(x,y)=>{for(let i=0;i<s;i++)[x,y]=[1000-y,x];return[x,y]};
+  lineP(R4(232,835),R4(768,835),'#ffd45a33',40);lineP(R4(232,815),R4(768,815),'#ffd45a',4);lineP(R4(232,855),R4(768,855),'#ffd45a',4);
+  for(const x of[232,768]){const c=R4(x,835);poly(circ(c[0],c[1],20),'#ff3d71');ringP(c[0],c[1],20,'#ffd45a',5)}}
+ /* the prize target */
+ g.save();g.shadowColor='#ffd23f';g.shadowBlur=60*S*glow;poly(circ(500,500,RINGS[2]+14),gold());g.restore();
+ [[RINGS[2],['#5dffa0','#17b35a','#08713a']],[RINGS[1],['#ffd36a','#ff9a1f','#d85e00']],[RINGS[0],['#ff9a9a','#f0243c','#a30022']]].forEach(([r,c])=>{poly(circ(500,500,r),grad(500,500,r*.15,r,c));ringP(500,500,r,gold(),8)});
+ for(let i=0;i<24;i++){const a=i*Math.PI/12-t/2600;poly(circ(500+172*Math.cos(a),500+172*Math.sin(a),6),'#fff8')}
+ for(let i=0;i<12;i++){const a=i*Math.PI/6+t/1900;star(500+95*Math.cos(a),500+95*Math.sin(a),9,'#fff6c9')}
+ star(500,500,44*(.9+.12*glow),gold(),0);star(500,500,22,'#fffbe8',0);
+ for(const p of[[44,44],[956,44],[44,956],[956,956]]){poly(circ(p[0],p[1],60),gold());poly(circ(p[0],p[1],48),grad(p[0],p[1],5,50,['#000','#1a0b33']))}
  /* aim guide */
  const a=aimA;if(a&&a.p>.04&&phase==='idle'){const L=120+a.p*380,e=[hit.x+a.dx*L,hit.y+a.dy*L];g.save();g.shadowColor='#ffd23f';g.shadowBlur=14*S*2;g.setLineDash([22*S,14*S]);lineP([hit.x,hit.y],e,'#fff',9);g.setLineDash([]);
   const n=[-a.dy,a.dx];poly([[e[0]+a.dx*34,e[1]+a.dy*34],[e[0]+n[0]*20,e[1]+n[1]*20],[e[0]-n[0]*20,e[1]-n[1]*20]],'#fff');g.restore();
-  ringP(hit.x,hit.y,SR+14,`hsl(${120-a.p*120} 85% 48%)`,9)}
+  ringP(hit.x,hit.y,hit.r+16,`hsl(${120-a.p*120} 85% 55%)`,10)}
  const list=[coin,hit].filter(b=>b&&!b.out).sort((u,v)=>u.y-v.y);
- for(const b of list){if(b===coin){const c=P(b.x,b.y,18);const gr=g.createRadialGradient(c[0],c[1],2,c[0],c[1],90*S);gr.addColorStop(0,`rgba(255,235,120,${.7*glow})`);gr.addColorStop(1,'rgba(255,200,40,0)');g.fillStyle=gr;g.fillRect(c[0]-90*S,c[1]-90*S,180*S,180*S);
-   piece3(b,'#ffd23a','#a86c05','#fff3a8',18);const s=P(b.x,b.y,19);g.fillStyle='#fff8d0';g.font=`${Math.round(30*s[2])}px serif`;g.textAlign='center';g.textBaseline='middle';g.fillText('★',s[0],s[1])}
-  else{const k=STRIKERS[me.striker];piece3(b,k?k.c:'#2f7fd1','#1b2a3a','#eaf6ff',20)}}
+ for(const b of list){if(b===coin){const c=P(b.x,b.y);g.fillStyle=grad(b.x,b.y,4,90,[`rgba(255,240,150,${.75*glow})`,'rgba(255,200,40,0)']);g.fillRect(c[0]-90*S,c[1]-90*S,180*S,180*S);
+   piece3(b,'#ffd83d','#a86c05','#fff6b8');star(b.x,b.y-3,15,'#fffbe0')}
+  else{const k=STRIKERS[me.striker];piece3(b,k?k.c:'#2f7fd1','#f4f7ff','#fff');star(b.x,b.y-3,17,'#ffd45a')}}
  q('.lkpow i').style.width=Math.round((a&&phase==='idle'?a.p:0)*100)+'%'}
 function loop(t){if(page.hidden)return;const dt=Math.min(.05,(t-last)/1000||0);last=t;
  if(phase==='move'){acc+=dt*PACE;let moving=true;while(acc>=DT&&moving){acc-=DT;const r=tick([coin,hit]);moving=r.moving;if(r.hit>200)beep(620,Math.min(.25,r.hit/8000));if(r.gone.length)beep(130,.4)}if(!moving)finish()}
@@ -2862,13 +2878,13 @@ function loop(t){if(page.hidden)return;const dt=Math.min(.05,(t-last)/1000||0);l
 
 const spot=e=>{const r=cvs.getBoundingClientRect();return un((e.clientX-r.left)/r.width*W,(e.clientY-r.top)/r.height*H)};
 const can=()=>status==='ready'&&D.open&&phase==='idle';
-cvs.onpointerdown=e=>{if(!can())return;wake();const p=spot(e);drag={x:p.x,y:p.y};cvs.setPointerCapture(e.pointerId)};
+cvs.onpointerdown=e=>{wake();if(!can())return;const p=spot(e);drag={x:p.x,y:p.y};cvs.setPointerCapture(e.pointerId)};
 cvs.onpointermove=e=>{if(!drag)return;const p=spot(e),dx=drag.x-p.x,dy=drag.y-p.y,d=Math.hypot(dx,dy);aimA={dx:d?dx/d:0,dy:d?dy/d:-1,p:Math.min(1,d/360)}};
 cvs.onpointercancel=()=>{drag=aimA=null};
 cvs.onpointerup=()=>{const a=aimA;drag=aimA=null;if(can()&&a&&a.p>=.06)shoot(a)};
 pos.oninput=()=>{if(can())hit.x=+pos.value};
 
-goBtn.onclick=()=>{wake();if(status==='login'){close();$('lset').click();return}if(status==='error')return load();start()};
+goBtn.onclick=()=>{wake();if(status==='login'){close();$('lset').click();return}if(status==='error')return load();note='';start()};
 adBtn.onclick=()=>{const f=show;if(!f)return;show=null;note='';draw();f()};
 function open(){closePanel();page.hidden=false;page.scrollTop=0;q('.lkwin').hidden=true;pos.value=500;U=uid();D=null;setTable();trap();loadSdk();load();
  last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);clearInterval(timer);timer=setInterval(()=>{if(status==='login'&&uid())load();draw();askAd()},1000)}
@@ -2891,24 +2907,26 @@ const st=document.createElement('style');st.textContent=`
 #luck[hidden]{display:none}
 .lkbg{position:fixed;inset:0;background-size:cover;background-position:center 30%;filter:blur(3px) brightness(.55)}
 .lkin{position:relative;max-width:520px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;align-items:center;gap:8px;padding:8px 10px 16px;box-sizing:border-box}
-#luck header{width:100%;display:flex;flex-direction:column;align-items:center;position:relative;min-height:70px}
+#luck header{width:100%;display:flex;justify-content:center;position:relative;min-height:62px}
 #luck .lkback{position:absolute;left:0;top:0;border:1.5px solid #ffffff55;background:#0008;color:#fff;border-radius:20px;padding:6px 12px;font:700 13px inherit;z-index:2}
-.lkrib{margin-top:14px;background:linear-gradient(180deg,#9b4dff,#5512b0);border:3px solid #ffd45a;border-radius:16px;padding:2px 30px 4px;box-shadow:0 6px 18px #000a;text-align:center;position:relative}
-.lkrib i{position:absolute;top:-20px;left:50%;translate:-50%;font-style:normal;font-size:24px}
-.lkrib h2{margin:0;font:800 30px/1.35 "Baloo Da 2",sans-serif;color:#ffd45a;text-shadow:0 3px 0 #7a3a00}
-.lktime{display:flex;gap:8px;align-items:center;background:#1a0e05dd;border:2px solid #e8a82f;border-radius:16px;padding:4px 16px}
-.lktime[hidden]{display:none}.lktime span{font-size:24px}.lktime div{display:flex;flex-direction:column;line-height:1.25}.lktime small{font-size:12px;color:#f3dfc0}.lktime b{font-size:20px;color:#ffd45a;font-variant-numeric:tabular-nums}
+.lktime{display:flex;gap:10px;align-items:center;background:linear-gradient(180deg,#3a1478,#160536);border:2.5px solid #ffd45a;border-radius:20px;padding:5px 20px 5px 12px;box-shadow:0 5px 14px #000a,inset 0 0 14px #9b4dff66}
+.lktime[hidden]{display:none}.lktime svg{width:44px;height:44px;flex:none}.lkhand{transform-origin:24px 26px;animation:lkS 4s steps(12) infinite}.lktime div{display:flex;flex-direction:column;line-height:1.25}.lktime small{font-size:12px;color:#e7d6ff}.lktime b{font-size:22px;color:#ffd45a;font-variant-numeric:tabular-nums}
 .lktime.on{border-color:#4ce07a}.lktime.on b{color:#6dff9a}
-.lkcv{width:100%;max-width:max(260px,calc(100vh - 340px));aspect-ratio:1;flex:none;touch-action:none;display:block;filter:drop-shadow(0 16px 18px #000b)}
+.lkboard{position:relative;width:100%;max-width:max(260px,calc(100vh - 230px));max-width:max(260px,calc(100dvh - 230px));flex:none;filter:drop-shadow(0 16px 18px #000b)}
+.lkcv{width:100%;aspect-ratio:1;touch-action:none;display:block}
+.lkdim{position:absolute;inset:0;border-radius:14px;background:#000a;display:flex;align-items:center;justify-content:center}.lkdim[hidden]{display:none}
 .lkpow{display:flex;align-items:center;gap:8px;width:80%;font-size:12px;margin-top:8px}.lkpow div{flex:1;height:9px;border-radius:9px;background:#ffffff26;overflow:hidden}.lkpow i{display:block;height:100%;width:0;background:linear-gradient(90deg,#3ee06a,#ffd23f,#ff4d3d)}
 .lkpos{width:86%;accent-color:#ffb31a}.lkpos:disabled{opacity:.35}
 .lkmsg{margin:0;min-height:20px;text-align:center;font-size:14px;color:#ffe9bd;text-shadow:0 1px 3px #000}
-#luck .lkgo{width:min(300px,90%);min-height:58px;border-radius:30px;border:3px solid #e2b4ff;background:linear-gradient(180deg,#b255ff,#6a14c4);color:#fff;font:800 19px "Hind Siliguri",sans-serif;box-shadow:0 6px 0 #3c0a72,0 10px 20px #0008}
-#luck .lkgo:disabled{filter:grayscale(.55) brightness(.8)}
-#luck .lkgo.pulse{animation:lkP 1.3s ease-in-out infinite}@keyframes lkP{50%{transform:scale(1.04)}}
-#luck .lkad{display:flex;align-items:center;gap:10px;margin-top:6px;padding:7px 18px;border-radius:22px;border:2px solid #ffffff30;background:#3a3f4acc;color:#c9ccd2;text-align:left}
-#luck .lkad[hidden]{display:none}#luck .lkad span{font-size:24px}#luck .lkad b{display:block;font-size:15px}#luck .lkad small{font-size:11px}
-#luck .lkad.ready{background:linear-gradient(180deg,#2f9bff,#1256c8);border-color:#9fd4ff;color:#fff}
+#luck .lkgo{width:min(300px,90%);min-height:54px;border-radius:30px;border:3px solid #e2b4ff;background:linear-gradient(180deg,#b255ff,#6a14c4);color:#fff;font:800 18px "Hind Siliguri",sans-serif;box-shadow:0 6px 0 #3c0a72,0 10px 20px #0008}
+#luck .lkgo[hidden]{display:none}
+#luck .lkad{display:flex;flex-direction:column;align-items:center;gap:4px;width:min(178px,60%);padding:9px 8px 7px;border-radius:18px;border:2px solid #ffd45a;background:linear-gradient(170deg,#6f27cf,#240753);color:#fff;font-family:inherit;box-shadow:0 0 0 3px #ffd45a33,0 10px 22px #000c,inset 0 2px 10px #ffffff30}
+#luck .lkad:disabled{opacity:1}#luck .lkad[hidden]{display:none}#luck .lkad b{font-size:14px;line-height:1.3}#luck .lkad small{font-size:10.5px;line-height:1.35;color:#e7d6ff}#luck .lkad em{font-style:normal;font-size:10px;color:#ffd45a}
+.lkplay{width:36px;height:36px;border-radius:50%;background:linear-gradient(180deg,#8d93a3,#555b69);border:2px solid #fff5;position:relative;box-shadow:0 3px 0 #0006}
+.lkplay::after{content:"";position:absolute;left:12px;top:9px;border-left:13px solid #fff;border-top:7px solid transparent;border-bottom:7px solid transparent}
+.lkpips{display:flex;gap:6px}.lkpips i{width:24px;height:6px;border-radius:6px;background:#ffffff2e;border:1px solid #ffffff45}.lkpips i.on{background:linear-gradient(90deg,#3ee06a,#b9ff6a);box-shadow:0 0 8px #5dff8a}
+#luck .lkad.ready{animation:lkP 1.3s ease-in-out infinite}#luck .lkad.ready .lkplay{background:linear-gradient(180deg,#5dea55,#12901a);box-shadow:0 3px 0 #075a0d,0 0 14px #5dff8a88}
+@keyframes lkP{50%{transform:scale(1.05)}}
 .lkwin{position:fixed;inset:0;z-index:3;background:#000a;display:flex;align-items:center;justify-content:center;padding:20px}.lkwin[hidden]{display:none}
 .lkcard{position:relative;overflow:hidden;width:min(280px,100%);border-radius:24px;border:3px solid #ffd45a;background:linear-gradient(170deg,#6a22c4,#2c0a5e);padding:18px 14px;text-align:center;animation:lkC .45s cubic-bezier(.2,1.6,.5,1);z-index:2}
 .lkwin:not(.win) .lkcard{background:linear-gradient(170deg,#44505e,#1d232c);border-color:#9aa7b5}
